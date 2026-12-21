@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { SendHorizontal } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { IconButton } from './Button';
+import { onRadioKeyDown } from './radio';
 import { i18n } from '#i18n';
 
 export function Toggle({
@@ -53,25 +54,30 @@ export function Segmented<T extends string>({
   options,
   onChange,
   className,
+  ariaLabel,
 }: {
   value: T;
   options: { value: T; label: ReactNode; title?: string }[];
   onChange: (v: T) => void;
   className?: string;
+  ariaLabel?: string;
 }) {
+  const activeIndex = options.findIndex((o) => o.value === value);
   return (
-    <div className={clsx('flex rounded-xl bg-sunken p-[3px]', className)} role="radiogroup">
-      {options.map((o) => (
+    <div className={clsx('flex rounded-xl bg-sunken p-[3px]', className)} role="radiogroup" aria-label={ariaLabel}>
+      {options.map((o, i) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           title={o.title}
-          aria-checked={value === o.value}
+          aria-checked={i === activeIndex}
+          tabIndex={i === (activeIndex >= 0 ? activeIndex : 0) ? 0 : -1}
           onClick={() => onChange(o.value)}
+          onKeyDown={(e) => onRadioKeyDown(e, i, options.length, (next) => onChange(options[next]!.value))}
           className={clsx(
             'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-2.5 text-xs font-semibold transition-colors',
-            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+            i === activeIndex ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
           )}
         >
           {o.label}

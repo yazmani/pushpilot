@@ -30,7 +30,7 @@ import { type FeedContext, FeedItem, makeFeedContext } from './FeedItem';
 import { Gallery, monthLabel } from './Gallery';
 import { JumpToMonth, type Month, monthKey, monthOf, SectionHeading } from './JumpToMonth';
 import { Outbox } from './Outbox';
-import { onRadioKeyDown } from './radio';
+import { onRadioKeyDown } from '@/ui/components/radio';
 import { i18n } from '#i18n';
 
 const SEEN_KEY = 'pushpilot.feedSeenAt';

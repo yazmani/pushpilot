@@ -88,11 +88,40 @@ export function clear(id: string) {
   return browser.notifications.clear(id);
 }
 
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
+function toBase64(bytes: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
+}
+
+/** Reads a response body while enforcing a byte cap as chunks arrive. */
+export async function readBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array | undefined> {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body?.getReader();
+  if (reader) {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        return;
+      }
+      chunks.push(value);
+    }
+  } else {
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > maxBytes) return;
+    return new Uint8Array(buf);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
 }
 
 const dataUrlCache = new Map<string, string>();
@@ -106,36 +135,10 @@ export async function toDataUrl(url: string | undefined, maxBytes = 1_500_000): 
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return;
-    // Stream with the cap enforced as we go, instead of buffering a huge
-    // image first and only then noticing it is too big.
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    const reader = res.body?.getReader();
-    if (reader) {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-          void reader.cancel().catch(() => undefined);
-          return;
-        }
-        chunks.push(value);
-      }
-    } else {
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength > maxBytes) return;
-      total = buf.byteLength;
-      chunks.push(new Uint8Array(buf));
-    }
-    const buf = new Uint8Array(total);
-    let at = 0;
-    for (const c of chunks) {
-      buf.set(c, at);
-      at += c.byteLength;
-    }
+    const bytes = await readBytesWithLimit(res, maxBytes);
+    if (!bytes) return;
     const type = res.headers.get('content-type') || 'image/png';
-    const data = `data:${type};base64,${toBase64(buf.buffer as ArrayBuffer)}`;
+    const data = `data:${type};base64,${toBase64(bytes)}`;
     if (dataUrlCache.size > 50) dataUrlCache.clear();
     dataUrlCache.set(url, data);
     return data;

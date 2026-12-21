@@ -21,7 +21,7 @@ import { Avatar, Button, CodeChip, Empty, Spinner, TypeTile } from '@/ui/compone
 import { type Filter, fileKind, matches } from '@/ui/features/feed/classify';
 import { extension, type FeedContext, FILE_ICONS, makeFeedContext, summarize } from '@/ui/features/feed/FeedItem';
 import { imageSrc } from '@/ui/features/feed/Gallery';
-import { onRadioKeyDown } from '@/ui/features/feed/radio';
+import { onRadioKeyDown } from '@/ui/components/radio';
 import { useNow } from '@/ui/hooks/use-now';
 import { useStore } from '@/ui/hooks/use-store';
 import { useRun, useToast } from '@/ui/hooks/use-toast';

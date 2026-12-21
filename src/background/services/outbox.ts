@@ -46,7 +46,7 @@ function firstErrorMessage(f: SendFailure): string {
 /**
  * Sends now, queueing only the targets that failed for a temporary reason.
  * A permanent failure on any target still throws (so the caller can report
- * it), but a transient failure on another target is queued first.
+ * it), while any transient failure on another target is still queued first.
  */
 export async function sendOrQueue(push: OutgoingPush, targets: string[]): Promise<{ queued: boolean }> {
   let outcome;

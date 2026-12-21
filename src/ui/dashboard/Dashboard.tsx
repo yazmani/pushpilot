@@ -38,17 +38,19 @@ export function Dashboard({ initialTab, intent }: { initialTab: Tab; intent: Int
 
   return (
     <div className="flex h-full bg-bg">
-      <Sidebar
-        me={me}
-        connection={connection}
-        snoozeUntil={settings.snoozeUntil}
-        page={page}
-        onPage={setPage}
-        onNewPush={() => setComposer({})}
-        unread={unread}
-        showSms={devices.some((d) => d.has_sms)}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="contents" inert={!!composer}>
+        <Sidebar
+          me={me}
+          connection={connection}
+          snoozeUntil={settings.snoozeUntil}
+          page={page}
+          onPage={setPage}
+          onNewPush={() => setComposer({})}
+          unread={unread}
+          showSms={devices.some((d) => d.has_sms)}
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col" inert={!!composer}>
         <Banners />
         <main className="relative min-h-0 flex-1">
           {page === 'home' && (
@@ -100,7 +102,10 @@ function Composer({ target, onClose, onOpenFeed }: { target?: string; onClose: (
     const prev = document.activeElement as HTMLElement | null;
     const el = panel.current;
     if (el && !el.contains(document.activeElement)) {
-      el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      const target =
+        el.querySelector<HTMLElement>('textarea:not([disabled]), input:not([disabled]):not([type="hidden"])') ??
+        el.querySelector<HTMLElement>('[data-autofocus]');
+      target?.focus();
     }
     const trap = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !el) return;

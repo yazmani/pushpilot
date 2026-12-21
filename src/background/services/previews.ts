@@ -48,6 +48,10 @@ async function fetchOne(url: string): Promise<LinkPreview> {
   if (!isFetchablePreviewUrl(url)) return { kind: 'web', failed: true, fetchedAt: Date.now() };
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', redirect: 'follow' });
+    if (res.url && !isFetchablePreviewUrl(res.url)) {
+      void res.body?.cancel().catch(() => undefined);
+      return { kind: 'web', failed: true, fetchedAt: Date.now() };
+    }
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !type.includes('html')) return { kind: 'web', failed: true, fetchedAt: Date.now() };
     // Metadata lives in <head>; never read more than the first ~300 KB.

@@ -2,7 +2,7 @@ import type { OutgoingPush } from '@/core/messaging/rpc';
 import { parseTarget } from '@/core/messaging/rpc';
 import * as store from '@/core/storage/store';
 import { deviceName, looksLikeUrl, normalizeUrl, personName } from '@/core/utils/format';
-import { show } from '@/background/platform/notifications';
+import { readBytesWithLimit, show } from '@/background/platform/notifications';
 import { readClipboard } from '@/background/platform/offscreen';
 import { rememberPush } from '@/background/services/pushes';
 // Imports each other; both only use the other inside functions.
@@ -98,12 +98,16 @@ export async function sendQuietly(push: OutgoingPush, targets: string[], label: 
   }
 }
 
+const MAX_IMAGE_BYTES = 25_000_000;
+
 export async function sendImage(srcUrl: string, targets: string[], pageUrl?: string) {
   const pb = await requireClient();
   try {
     const res = await fetch(srcUrl, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(String(res.status));
-    const blob = await res.blob();
+    const bytes = await readBytesWithLimit(res, MAX_IMAGE_BYTES);
+    if (!bytes) throw new Error('Image too large');
+    const blob = new Blob([bytes.buffer as ArrayBuffer], { type: res.headers.get('content-type') || 'image/png' });
     const name = decodeURIComponent(new URL(srcUrl).pathname.split('/').pop() || 'image').slice(0, 120) || 'image';
     const file = await guard(() =>
       pb.upload(blob, /\.\w{2,5}$/.test(name) ? name : `${name}.${blob.type.split('/')[1] || 'png'}`),

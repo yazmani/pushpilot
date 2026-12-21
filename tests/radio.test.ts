@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { radioNextIndex } from '@/ui/features/feed/radio';
+import { radioNextIndex } from '@/ui/components/radio';
 
 describe('radioNextIndex', () => {
   it('moves forward and backward with wrap-around (LTR)', () => {

@@ -67,8 +67,10 @@ export function contactList(threads: SmsThread[]): { name?: string; address: str
   const byAddress = new Map<string, { name?: string; address: string }>();
   for (const t of threads) {
     for (const r of t.recipients) {
-      const prev = byAddress.get(r.address);
-      if (!prev || (!prev.name && r.name)) byAddress.set(r.address, { name: r.name, address: r.address });
+      const address = r.address.trim();
+      if (!address) continue;
+      const prev = byAddress.get(address);
+      if (!prev || (!prev.name && r.name)) byAddress.set(address, { name: r.name, address });
     }
   }
   return [...byAddress.values()].sort((a, b) => (a.name ?? a.address).localeCompare(b.name ?? b.address));

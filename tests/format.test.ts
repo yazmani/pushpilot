@@ -82,6 +82,12 @@ describe('contactList', () => {
   it('returns an empty list with no threads', () => {
     expect(contactList([])).toEqual([]);
   });
+
+  it('skips empty or whitespace-only addresses', () => {
+    expect(contactList([thread([{ address: '' }, { address: '   ', name: 'Ghost' }, { address: '+15550001' }])])).toEqual([
+      { name: undefined, address: '+15550001' },
+    ]);
+  });
 });
 
 describe('formatPhone', () => {
