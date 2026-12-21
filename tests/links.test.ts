@@ -144,16 +144,34 @@ describe('isPrivateHost', () => {
     ['fe80::1', true],
     ['fd00::1', true],
     ['2130706433', true], // bare-integer form of 127.0.0.1
+    ['100.64.0.1', true], // carrier-grade NAT
+    ['100.101.102.103', true], // Tailscale
+    ['1681915905', true], // bare-integer form of 100.64.0.1
+    ['::ffff:6440:1', true], // URL-normalised ::ffff:100.64.0.1
+    ['intranet', true],
+    ['nas.local', true],
+    ['router.lan', true],
+    ['printer.home.arpa', true],
+    ['wiki.corp', true],
+    ['db.internal', true],
   ])('%s is private: %s', (host, expected) => {
     expect(isPrivateHost(host)).toBe(expected);
   });
 
-  it.each(['8.8.8.8', '::ffff:808:808', '172.15.0.1', '172.32.0.1', 'example.com', '2606:2800:220:1:248:1893:2571:1'])(
-    '%s is public',
-    (host) => {
-      expect(isPrivateHost(host)).toBe(false);
-    },
-  );
+  it.each([
+    '8.8.8.8',
+    '::ffff:808:808',
+    '172.15.0.1',
+    '172.32.0.1',
+    'example.com',
+    '2606:2800:220:1:248:1893:2571:1',
+    '100.63.255.255',
+    '100.128.0.1',
+    'local.example.com',
+    'home.example.com',
+  ])('%s is public', (host) => {
+    expect(isPrivateHost(host)).toBe(false);
+  });
 });
 
 describe('isFetchablePreviewUrl', () => {

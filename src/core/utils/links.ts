@@ -160,7 +160,8 @@ export function parseHtmlPreview(html: string, pageUrl: string): LinkPreview {
 }
 
 /**
- * Whether a host is loopback or a private / link-local range. Preview fetches
+ * Whether a host is loopback, a private / link-local / carrier-grade NAT
+ * range, or a name only a local network resolves. Preview fetches
  * run with the extension's host permissions, so a link pointing at
  * 192.168.x.x or localhost would otherwise be fetched from the browser's
  * own network. Hostnames from URL() are normalised: decimal/hex IPv4 forms
@@ -182,7 +183,8 @@ export function isPrivateHost(hostname: string): boolean {
       a === 127 ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) // carrier-grade NAT, also Tailscale
     );
   }
   if (/^\d+$/.test(host)) {
@@ -194,7 +196,8 @@ export function isPrivateHost(hostname: string): boolean {
       n >>> 24 === 0 ||
       n >>> 16 === 0xa9fe ||
       n >>> 16 === 0xc0a8 ||
-      (n >>> 24 === 172 && ((n >>> 16) & 0xf0) === 0x10)
+      (n >>> 24 === 172 && ((n >>> 16) & 0xf0) === 0x10) ||
+      n >>> 22 === 0x191 // 100.64.0.0/10
     );
   }
   if (host.includes(':')) {
@@ -213,8 +216,12 @@ export function isPrivateHost(hostname: string): boolean {
     }
     return false;
   }
-  return false;
+  // Names only a local network resolves: single-label hosts (https://intranet/)
+  // and the suffixes routers and mDNS hand out.
+  return !host.includes('.') || LOCAL_SUFFIX.test(host);
 }
+
+const LOCAL_SUFFIX = /\.(local|localdomain|internal|intranet|lan|home|corp|home\.arpa)$/;
 
 /**
  * Only https links to public hosts may be fetched for a preview: http is
