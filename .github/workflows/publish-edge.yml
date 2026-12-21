@@ -1,0 +1,42 @@
+name: Publish to Edge Add-ons
+
+# Submits a tagged release to Microsoft Edge Add-ons by hand: when the release
+# run couldn't, or to resend one. Builds the tag, then uploads the Chrome zip
+# (Edge takes it as is) and submits it for review; it goes live once approved.
+# Needs repository secrets from Partner Center (Microsoft Edge > Publish API):
+# EDGE_CLIENT_ID and EDGE_API_KEY, plus EDGE_PRODUCT_ID, the product ID on the
+# extension's overview page (not the store's crx ID).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to submit (like v1.8.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${{ inputs.tag }}"
+      - run: npm test
+      - run: npm run zip
+      - name: Submit to Edge Add-ons
+        run: npx wxt submit --edge-zip dist/*-chrome.zip
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}

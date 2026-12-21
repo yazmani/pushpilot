@@ -3,7 +3,7 @@ name: Release
 # Push a tag like v1.0.1 (matching package.json's version) to build the store
 # zip, publish a GitHub release with it attached, and (when the store secrets
 # are set) submit it to the Chrome Web Store for review, staged, and to
-# Firefox Add-ons.
+# Firefox Add-ons and Edge Add-ons.
 on:
   push:
     tags: ['v*']
@@ -26,6 +26,10 @@ jobs:
       FIREFOX_EXTENSION_ID: pushpilot@yazmani.github.io
       FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
       FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+      # Edge Add-ons API v1.1 (see publish-edge.yml). Without these the Edge step is skipped.
+      EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,6 +42,7 @@ jobs:
       - run: npm run compile
       - run: npm test
       - run: npm run zip
+        id: zip-chrome
       - run: npm run zip:firefox
         id: zip-firefox
       - uses: softprops/action-gh-release@v3
@@ -61,3 +66,8 @@ jobs:
       - name: Submit to Firefox Add-ons
         if: ${{ !cancelled() && steps.zip-firefox.outcome == 'success' && env.FIREFOX_JWT_ISSUER != '' }}
         run: npx wxt submit --firefox-zip dist/*-firefox.zip --firefox-sources-zip dist/*-sources.zip
+      # Edge Add-ons takes the Chrome zip as is. It goes live by itself once
+      # Microsoft approves it. Also independent of the other stores.
+      - name: Submit to Edge Add-ons
+        if: ${{ !cancelled() && steps.zip-chrome.outcome == 'success' && env.EDGE_PRODUCT_ID != '' }}
+        run: npx wxt submit --edge-zip dist/*-chrome.zip
