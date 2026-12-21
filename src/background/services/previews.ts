@@ -48,6 +48,10 @@ async function fetchOne(url: string): Promise<LinkPreview> {
   if (!isFetchablePreviewUrl(url)) return { kind: 'web', failed: true, fetchedAt: Date.now() };
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', redirect: 'follow' });
+    // A public link can redirect to a private address. fetch() follows that hop
+    // before we can look (with redirect: 'manual' the Location header is
+    // hidden, so we can't check it first), but the request carries no cookies
+    // and the answer is never read or stored as a preview.
     if (res.url && !isFetchablePreviewUrl(res.url)) {
       void res.body?.cancel().catch(() => undefined);
       return { kind: 'web', failed: true, fetchedAt: Date.now() };

@@ -219,7 +219,8 @@ export function isPrivateHost(hostname: string): boolean {
 /**
  * Only https links to public hosts may be fetched for a preview: http is
  * dropped (a link's preview isn't worth plain-text / intranet probing).
- * Callers also re-check res.url after redirects before reading the body.
+ * Callers also re-check res.url after redirects and drop the answer if it
+ * landed on a private host (the redirected request itself can't be stopped).
  */
 export function isFetchablePreviewUrl(url: string): boolean {
   const u = parse(url);
