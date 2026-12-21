@@ -31,6 +31,7 @@ The official Pushbullet extension is built on Manifest V2, which current version
 ## Features
 
 **Send**
+
 - Open Pushpilot on any page and it's ready to send as a rich card with the page's picture, title, site and kind (video with its length, article with reading time, image, code, product…).
 - On YouTube, Vimeo and Twitch, **Start at 12:34** sends the link at the point you're watching.
 - On an image tab, **Send the image itself** pushes the file instead of the link. Highlighted text becomes the message.
@@ -39,35 +40,42 @@ The official Pushbullet extension is built on Manifest V2, which current version
 - **From any app:** copy something and press `⌘⇧9` (`Ctrl+Shift+9`) to push it to your default device, or `⌘⇧8` to open Pushpilot in a window. They work while the browser is in the background. On iPhone, iPad and Mac there's also a [Pushpilot shortcut](#push-from-outside-the-browser) for the Share sheet.
 
 **Receive**
+
 - Real-time over Pushbullet's stream, with desktop notifications and four built-in sounds (or your own).
 - Links, images, PDFs and other files open in a new tab as they arrive, like the original extension. Optionally switch to the tab, include links from friends, or catch up on what arrived while you were offline.
 - Choose what counts: pushes to this browser, to all devices, to your other devices, or sent from here.
 - Each browser registers its own Pushbullet device ("Brave on macOS"), so pushes between your browsers just work.
 
 **Feed**
+
 - Everything you've sent and received, grouped by day and searchable, with video thumbnails, images and link previews. Older pushes load as you scroll, and a click on a day's heading jumps to any month.
 - Filter by links, notes or files (images open as a gallery), channels or a friend. Picking a friend opens a chat view.
 
 **Phone** (Android notification mirroring)
+
 - Your phone's notifications on your desktop, with one-click copy for sign-in codes (or copy them automatically).
 - Reply to messaging apps, run notification actions, and dismiss on the phone.
 
 **SMS** (Android)
+
 - Read conversations and send texts from your browser.
 - Start a new text by name: the To field suggests your phone's contacts and the people you've texted.
 - Paste a photo into the message box (or pick one with the photo button) to send it as a picture message.
 
 **Full page**
+
 - Click ⤢ next to your picture to open Pushpilot as a dashboard in its own tab: an overview of what came in, a feed with big previews (↑/↓ to browse), every file as a gallery or a list, your devices, phone notifications by app, and texts beside the open conversation.
 
 **In your language**
+
 - English, العربية, Deutsch, Español, Français, Bahasa Indonesia, Italiano, 日本語, 한국어, Nederlands, Polski, Português (Brasil), Русский, Türkçe, Tiếng Việt, 简体中文 and 繁體中文, following your browser's language, with a right-to-left layout for Arabic. Corrections are welcome: see [Translations](CONTRIBUTING.md#translations).
 
 **Also**
+
 - End-to-end encryption compatible with the Pushbullet apps, universal copy and paste, snooze, a side panel that follows your tab, a pop-out window, light and dark themes, unread badge.
 
-| Send | Feed | Phone | SMS |
-| --- | --- | --- | --- |
+| Send                                                    | Feed                                                    | Phone                                                   | SMS                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
 | <img src="docs/screenshots/send-light.png" width="200"> | <img src="docs/screenshots/feed-light.png" width="200"> | <img src="docs/screenshots/phone-dark.png" width="200"> | <img src="docs/screenshots/sms-thread-light.png" width="200"> |
 
 <img src="docs/screenshots/app-overview-light.png" alt="The full-page dashboard: overview" width="900">
@@ -117,22 +125,22 @@ Pushpilot has no servers, no analytics and no tracking. It talks only to Pushbul
 <details>
 <summary>Why each permission is needed</summary>
 
-| Permission | Used for |
-| --- | --- |
-| `storage`, `unlimitedStorage` | Your settings and local history of pushes, notifications and texts |
-| `notifications` | Desktop notifications for pushes, phone notifications and texts |
-| `tabs`, `activeTab`, `scripting` | Reading the page you're on (title, link, preview, video position) when you open Pushpilot; following the active tab in the side panel |
-| `contextMenus` | The right-click "Push this page / link / image / selection" menu |
-| `identity` | Signing in through Pushbullet's own authorization page (OAuth) |
-| `alarms` | Reconnecting to Pushbullet's stream if the connection drops |
-| `offscreen` | Playing the notification sound and writing to the clipboard (service workers have no DOM) |
-| `clipboardRead`, `clipboardWrite` | Universal copy and paste, and copying sign-in codes |
-| `cookies` | Remembering this browser's Pushbullet device, so a reinstall reuses it instead of adding a duplicate (one cookie, never sent anywhere) |
-| `sidePanel` | Opening Pushpilot in the side panel |
-| `favicon` | Showing site icons next to links |
-| Pushbullet hosts | The Pushbullet API, realtime stream and file storage |
-| `i.ytimg.com`, `youtube.com/oembed`, `opengraph.githubassets.com` | Video thumbnails, video titles and GitHub link cards |
-| All sites (optional) | Only if you turn on link previews: reading the title and image of links in your feed |
+| Permission                                                        | Used for                                                                                                                               |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`, `unlimitedStorage`                                     | Your settings and local history of pushes, notifications and texts                                                                     |
+| `notifications`                                                   | Desktop notifications for pushes, phone notifications and texts                                                                        |
+| `tabs`, `activeTab`, `scripting`                                  | Reading the page you're on (title, link, preview, video position) when you open Pushpilot; following the active tab in the side panel  |
+| `contextMenus`                                                    | The right-click "Push this page / link / image / selection" menu                                                                       |
+| `identity`                                                        | Signing in through Pushbullet's own authorization page (OAuth)                                                                         |
+| `alarms`                                                          | Reconnecting to Pushbullet's stream if the connection drops                                                                            |
+| `offscreen`                                                       | Playing the notification sound and writing to the clipboard (service workers have no DOM)                                              |
+| `clipboardRead`, `clipboardWrite`                                 | Universal copy and paste, and copying sign-in codes                                                                                    |
+| `cookies`                                                         | Remembering this browser's Pushbullet device, so a reinstall reuses it instead of adding a duplicate (one cookie, never sent anywhere) |
+| `sidePanel`                                                       | Opening Pushpilot in the side panel                                                                                                    |
+| `favicon`                                                         | Showing site icons next to links                                                                                                       |
+| Pushbullet hosts                                                  | The Pushbullet API, realtime stream and file storage                                                                                   |
+| `i.ytimg.com`, `youtube.com/oembed`, `opengraph.githubassets.com` | Video thumbnails, video titles and GitHub link cards                                                                                   |
+| All sites (optional)                                              | Only if you turn on link previews: reading the title and image of links in your feed                                                   |
 
 </details>
 
@@ -182,6 +190,15 @@ npm run test:e2e   # loads the built extension in Chrome for Testing, signs in, 
 ```
 
 The end-to-end run only pushes to the test browser's own device, deletes everything it created, and removes that device afterwards. Screenshots go to `e2e-shots/` (git-ignored, since they contain your real data). See [docs/TESTING.md](docs/TESTING.md) for what is and isn't covered.
+
+### Releasing
+
+Bump the version in `package.json`, merge, then push a matching tag (`v1.8.0`). The release workflow builds the zips, creates the GitHub release and submits to all three stores:
+
+- **Chrome Web Store:** staged. Once approved, press Publish in the dashboard.
+- **Firefox Add-ons** and **Edge Add-ons:** publish automatically once approved.
+
+If a store submission fails, resend it by hand: `gh workflow run publish-firefox.yml -f tag=v1.8.0` (same for `publish-edge.yml`), or run `publish-chrome.yml`, which uploads the current `main`.
 
 ### Architecture
 
