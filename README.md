@@ -183,6 +183,15 @@ npm run test:e2e   # loads the built extension in Chrome for Testing, signs in, 
 
 The end-to-end run only pushes to the test browser's own device, deletes everything it created, and removes that device afterwards. Screenshots go to `e2e-shots/` (git-ignored, since they contain your real data). See [docs/TESTING.md](docs/TESTING.md) for what is and isn't covered.
 
+### Releasing
+
+Bump the version in `package.json`, merge, then push a matching tag (`v1.8.0`). The release workflow builds the zips, creates the GitHub release and submits to all three stores:
+
+- **Chrome Web Store:** staged. Once approved, press Publish in the dashboard.
+- **Firefox Add-ons** and **Edge Add-ons:** publish automatically once approved.
+
+If a store submission fails, resend it by hand: `gh workflow run publish-firefox.yml -f tag=v1.8.0` (same for `publish-edge.yml`), or run `publish-chrome.yml`, which uploads the current `main`.
+
 ### Architecture
 
 ```
