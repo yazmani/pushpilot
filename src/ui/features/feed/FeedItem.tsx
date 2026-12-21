@@ -12,12 +12,12 @@ import {
   FileVideo,
   Trash,
 } from 'lucide-react';
+import { memo, useMemo } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Chat, Device, Push, Subscription, User } from '@/core/pushbullet/types';
 import { deviceName, host, isImage, looksLikeUrl, personName, pushOpenUrl, pushText, timeAgo } from '@/core/utils/format';
 import { Avatar, IconButton, LinkThumb, TypeTile } from '@/ui/components';
 import { type LinkPreview, urlPreview, youtubeId } from '@/core/utils/links';
-import { memo } from 'react';
 import { useNow } from '@/ui/hooks/use-now';
 import { useRun, useToast } from '@/ui/hooks/use-toast';
 import { counterpart, fileKind, type FileKind } from './classify';
@@ -50,29 +50,29 @@ export interface FeedContext {
   previews: Record<string, LinkPreview>;
 }
 
-export function makeFeedContext({
-  devices,
-  chats,
-  subscriptions,
-  me,
-  selfDeviceIden,
-  previews,
-}: {
+/** The store slices a feed row reads, before they're indexed. */
+export interface FeedSource {
   devices: Device[];
   chats: Chat[];
   subscriptions: Subscription[];
   me: User | null;
   selfDeviceIden: string | null;
   previews: Record<string, LinkPreview>;
-}): FeedContext {
-  return {
-    devicesByIden: new Map(devices.map((d) => [d.iden, d])),
-    chatsByEmail: new Map(chats.map((c) => [c.with.email_normalized, c])),
-    subscriptionsByChannel: new Map(subscriptions.map((s) => [s.channel.iden, s])),
-    me,
-    selfDeviceIden,
-    previews,
-  };
+}
+
+/** The lookup maps every feed row shares, rebuilt only when one of the slices changes. */
+export function useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }: FeedSource): FeedContext {
+  return useMemo(
+    () => ({
+      devicesByIden: new Map(devices.map((d) => [d.iden, d])),
+      chatsByEmail: new Map(chats.map((c) => [c.with.email_normalized, c])),
+      subscriptionsByChannel: new Map(subscriptions.map((s) => [s.channel.iden, s])),
+      me,
+      selfDeviceIden,
+      previews,
+    }),
+    [devices, chats, subscriptions, me, selfDeviceIden, previews],
+  );
 }
 
 function describe(p: Push, ctx: FeedContext, who: string | null, chat?: Chat, sub?: Subscription): string {

@@ -17,11 +17,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Push } from '@/core/pushbullet/types';
 import { dayLabel, extractCode, host, pushText, timeAgo } from '@/core/utils/format';
-import { Avatar, Button, CodeChip, Empty, Spinner, TypeTile } from '@/ui/components';
+import { Avatar, Button, CodeChip, Empty, onRadioKeyDown, Spinner, TypeTile } from '@/ui/components';
 import { type Filter, fileKind, matches } from '@/ui/features/feed/classify';
-import { extension, type FeedContext, FILE_ICONS, makeFeedContext, summarize } from '@/ui/features/feed/FeedItem';
+import { extension, type FeedContext, FILE_ICONS, useFeedContext, summarize } from '@/ui/features/feed/FeedItem';
 import { imageSrc } from '@/ui/features/feed/Gallery';
-import { onRadioKeyDown } from '@/ui/components/radio';
 import { useNow } from '@/ui/hooks/use-now';
 import { useStore } from '@/ui/hooks/use-store';
 import { useRun, useToast } from '@/ui/hooks/use-toast';
@@ -48,10 +47,7 @@ export function FeedDesk() {
     'previews',
     'historyCursor',
   ]);
-  const ctx: FeedContext = useMemo(
-    () => makeFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }),
-    [devices, chats, subscriptions, me, selfDeviceIden, previews],
-  );
+  const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
   const [type, setType] = useState<(typeof TYPES)[number]['type']>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);

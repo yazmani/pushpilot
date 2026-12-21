@@ -5,7 +5,7 @@ import { call } from '@/core/messaging/rpc';
 import { deviceKind, deviceName, isReachable, threadName, timeAgo } from '@/core/utils/format';
 import { Avatar, Button, DeviceGlyph, TypeTile } from '@/ui/components';
 import { fileKind } from '@/ui/features/feed/classify';
-import { extension, type FeedContext, FeedItem, FILE_ICONS, makeFeedContext } from '@/ui/features/feed/FeedItem';
+import { extension, FeedItem, FILE_ICONS, useFeedContext } from '@/ui/features/feed/FeedItem';
 import { imageSrc } from '@/ui/features/feed/Gallery';
 import { MirrorCard } from '@/ui/features/phone/MirrorCard';
 import { recipientImage } from '@/ui/features/sms/ThreadView';
@@ -45,10 +45,7 @@ export function Overview({
     'mirrors',
     'smsThreads',
   ]);
-  const ctx: FeedContext = useMemo(
-    () => makeFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }),
-    [devices, chats, subscriptions, me, selfDeviceIden, previews],
-  );
+  const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
   const goFeed = useCallback(() => onPage('feed'), [onPage]);
   const now = Date.now() / 1000;
 

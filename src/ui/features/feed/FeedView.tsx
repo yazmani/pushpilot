@@ -21,16 +21,15 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState
 import { call } from '@/core/messaging/rpc';
 import type { Push } from '@/core/pushbullet/types';
 import { dayLabel, personName } from '@/core/utils/format';
-import { Avatar, Button, Empty, Group, IconButton, Spinner } from '@/ui/components';
+import { Avatar, Button, Empty, Group, IconButton, onRadioKeyDown, Spinner } from '@/ui/components';
 import { useStore } from '@/ui/hooks/use-store';
 import { useRun } from '@/ui/hooks/use-toast';
 import { counterpart, FILE_KINDS, fileKind, type FileKind, type Filter, matches } from './classify';
 import { Conversation } from './Conversation';
-import { type FeedContext, FeedItem, makeFeedContext } from './FeedItem';
+import { type FeedContext, FeedItem, useFeedContext } from './FeedItem';
 import { Gallery, monthLabel } from './Gallery';
 import { JumpToMonth, type Month, monthKey, monthOf, SectionHeading } from './JumpToMonth';
 import { Outbox } from './Outbox';
-import { onRadioKeyDown } from '@/ui/components/radio';
 import { i18n } from '#i18n';
 
 const SEEN_KEY = 'pushpilot.feedSeenAt';
@@ -107,10 +106,7 @@ export function FeedView() {
   const filesOn = filter.kind === 'type' && filter.type === 'file';
   const gallery = filesOn && filter.file === 'image';
   const hasChannels = settings.showChannels && pushes.some((p) => p.channel_iden);
-  const ctx: FeedContext = useMemo(
-    () => makeFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }),
-    [devices, chats, subscriptions, me, selfDeviceIden, previews],
-  );
+  const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
 
   // Ask the worker for previews of links on screen it hasn't looked up yet.
   const missing = useMemo(

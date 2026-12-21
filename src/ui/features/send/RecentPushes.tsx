@@ -1,24 +1,12 @@
-import { useMemo } from 'react';
 import { Group } from '@/ui/components';
-import { FeedItem, makeFeedContext } from '@/ui/features/feed/FeedItem';
+import { FeedItem, useFeedContext } from '@/ui/features/feed/FeedItem';
 import { useStore } from '@/ui/hooks/use-store';
 import { i18n } from '#i18n';
 
 /** The last few pushes under the composer, so the popup doubles as a quick inbox. */
 export function RecentPushes({ onSeeAll }: { onSeeAll: () => void }) {
   const store = useStore(['pushes', 'devices', 'chats', 'subscriptions', 'me', 'selfDeviceIden', 'previews', 'settings']);
-  const ctx = useMemo(
-    () =>
-      makeFeedContext({
-        devices: store.devices,
-        chats: store.chats,
-        subscriptions: store.subscriptions,
-        me: store.me,
-        selfDeviceIden: store.selfDeviceIden,
-        previews: store.previews,
-      }),
-    [store.devices, store.chats, store.subscriptions, store.me, store.selfDeviceIden, store.previews],
-  );
+  const ctx = useFeedContext(store);
   const recent = store.pushes.filter((p) => !p.channel_iden || store.settings.showChannels).slice(0, 3);
   if (!store.ready || !recent.length) return null;
   return (
