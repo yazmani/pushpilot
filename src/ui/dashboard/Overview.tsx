@@ -33,7 +33,7 @@ export function Overview({
   onNewPush: () => void;
   onThread: (device: string, thread: string) => void;
 }) {
-  useNow();
+  const now = useNow() / 1000;
   const { pushes, devices, chats, subscriptions, me, selfDeviceIden, previews, mirrors, smsThreads } = useStore([
     'pushes',
     'devices',
@@ -47,7 +47,6 @@ export function Overview({
   ]);
   const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
   const goFeed = useCallback(() => onPage('feed'), [onPage]);
-  const now = Date.now() / 1000;
 
   const week = useMemo(() => pushes.filter((p) => p.created > now - WEEK).length, [pushes, now]);
   const files = useMemo(() => pushes.filter((p) => p.type === 'file'), [pushes]);

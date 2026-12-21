@@ -80,13 +80,18 @@ export function FeedView() {
   const scroller = useRef<HTMLDivElement>(null);
 
   // Snapshot "last visit" once per open so new items stay marked while you look.
-  const seenAt = useMemo(() => {
+  const [seenAt] = useState(() => {
     try {
-      const v = Number(localStorage.getItem(SEEN_KEY) || 0);
-      localStorage.setItem(SEEN_KEY, String(Date.now() / 1000));
-      return v;
+      return Number(localStorage.getItem(SEEN_KEY) || 0);
     } catch {
       return 0;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(SEEN_KEY, String(Date.now() / 1000));
+    } catch {
+      // Storage blocked: everything just stays unmarked next time.
     }
   }, []);
 

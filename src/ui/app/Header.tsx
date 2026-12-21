@@ -7,6 +7,7 @@ import type { ConnectionState, User } from '@/core/pushbullet/types';
 import * as store from '@/core/storage/store';
 import type { Tab, Unread } from '@/core/storage/store';
 import { Avatar, LogoMark } from '@/ui/components';
+import { useBefore } from '@/ui/hooks/use-before';
 import type { Mode } from './App';
 import { i18n } from '#i18n';
 
@@ -43,7 +44,7 @@ export function Header({
   showSms: boolean;
 }) {
   const [menu, setMenu] = useState(false);
-  const snoozed = snoozeUntil > Date.now();
+  const snoozed = useBefore(snoozeUntil);
 
   return (
     <header className={clsx('bg-band relative shrink-0 text-on-band', className)}>
@@ -144,6 +145,19 @@ export function StatusDot({ state }: { state: ConnectionState }) {
   );
 }
 
+/** The "until tomorrow morning" snooze: how long it lasts depends on when you pick it. */
+const UNTIL_MORNING = -1;
+
+/** When a snooze of `ms` picked now ends (0 ends it); UNTIL_MORNING means tomorrow at 8:00. */
+function snoozeEnd(ms: number): number {
+  if (!ms) return 0;
+  if (ms !== UNTIL_MORNING) return Date.now() + ms;
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(8, 0, 0, 0);
+  return d.getTime();
+}
+
 export function AccountMenu({
   mode,
   me,
@@ -172,15 +186,9 @@ export function AccountMenu({
     };
   }, [onClose]);
 
-  const snoozed = snoozeUntil > Date.now();
-  const tomorrowMorning = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(8, 0, 0, 0);
-    return d.getTime() - Date.now();
-  };
+  const snoozed = useBefore(snoozeUntil);
   const snooze = (ms: number) => {
-    void store.updateSettings({ snoozeUntil: ms ? Date.now() + ms : 0 });
+    void store.updateSettings({ snoozeUntil: snoozeEnd(ms) });
     onClose();
   };
   const openPanel = async () => {
@@ -257,7 +265,7 @@ export function AccountMenu({
             ['30m', i18n.t('header.snooze30m'), 30 * 60_000],
             ['1h', i18n.t('header.snooze1h'), 3_600_000],
             ['8h', i18n.t('header.snooze8h'), 8 * 3_600_000],
-            ['night', i18n.t('header.snoozeNight'), tomorrowMorning()],
+            ['night', i18n.t('header.snoozeNight'), UNTIL_MORNING],
           ] as const
         ).map(([id, label, ms]) => (
           <button

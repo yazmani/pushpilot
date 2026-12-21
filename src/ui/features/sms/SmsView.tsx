@@ -95,6 +95,7 @@ export function SmsView({
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches threads for the chosen phone; the spinner shows while it runs
     void refresh();
   }, [refresh]);
 
@@ -215,10 +216,10 @@ export function SmsView({
 }
 
 function ThreadRow({ t, active, onOpen }: { t: SmsThread; active?: boolean; onOpen: () => void }) {
-  useNow();
+  const now = useNow() / 1000;
   const name = threadName(t);
   // Only a fresh code is worth a button; old ones are usually used up.
-  const fresh = t.latest && Date.now() / 1000 - t.latest.timestamp < 30 * 60;
+  const fresh = t.latest && now - t.latest.timestamp < 30 * 60;
   const code = fresh && t.latest?.direction === 'incoming' ? extractCode(t.latest.body, { strict: true }) : undefined;
   return (
     <li className={clsx('flex items-center transition-colors', active ? 'bg-accent-soft/70' : 'hover:bg-raised/50')}>
