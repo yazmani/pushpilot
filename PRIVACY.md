@@ -17,6 +17,7 @@ Everything is stored locally in your browser's extension storage (`chrome.storag
 - Your Pushbullet access token and basic account details (name, email, profile picture link).
 - Your devices, friends and channel subscriptions, as returned by Pushbullet.
 - A local history of recent pushes, mirrored notifications, SMS thread previews and link previews.
+- Your phone's contacts, if it shares them with Pushbullet, to suggest names when you start a new text. They're kept in memory only (session storage) and gone when the browser closes.
 - Your settings, including an optional end-to-end encryption key derived from your password. Your password itself is never stored.
 
 Signing out removes your account data from the extension. Uninstalling Pushpilot removes all of it, except one cookie: the ID of this browser's Pushbullet device, kept in your browser's cookie jar so a reinstall reuses that device instead of adding a duplicate. It's set on a Pushbullet API path no request uses, so it's never sent anywhere; clearing your cookies removes it.

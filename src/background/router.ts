@@ -19,7 +19,7 @@ import {
 } from '@/background/services/pushes';
 import { pushClipboard } from '@/background/services/send';
 import { cancelOutboxItem, retryOutboxItem, sendOrQueue } from '@/background/services/outbox';
-import { fetchThread, fetchThreads, sendSms } from '@/background/services/sms';
+import { fetchPhonebook, fetchThread, fetchThreads, sendSms } from '@/background/services/sms';
 import { reconnect } from '@/background/services/stream';
 import { i18n } from '#i18n';
 
@@ -55,6 +55,7 @@ const handlers: Handlers = {
   'mirror.reply': ({ id, message }) => replyToMirror(id, message),
   'mirror.clear': () => clearMirrors(),
   'sms.threads': ({ device, force }) => fetchThreads(device, force),
+  'sms.phonebook': ({ device }) => fetchPhonebook(device),
   'sms.thread': ({ device, thread, maxAgeMs }) => fetchThread(device, thread, maxAgeMs),
   'sms.send': ({ device, addresses, message }) => sendSms(device, addresses, message),
   'clip.push': () => pushClipboard(),

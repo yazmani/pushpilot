@@ -54,6 +54,7 @@ The official Pushbullet extension is built on Manifest V2, which current version
 
 **SMS** (Android)
 - Read conversations and send texts from your browser.
+- Start a new text by name: the To field suggests your phone's contacts and the people you've texted.
 
 **Full page**
 - Click ⤢ next to your picture to open Pushpilot as a dashboard in its own tab: an overview of what came in, a feed with big previews (↑/↓ to browse), every file as a gallery or a list, your devices, phone notifications by app, and texts beside the open conversation.

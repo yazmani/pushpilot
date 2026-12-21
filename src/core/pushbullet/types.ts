@@ -122,6 +122,13 @@ export interface SmsRecipient {
   image_url?: string;
 }
 
+/** One number from the phone's contacts, as Pushbullet syncs them (phonebook_<device>). */
+export interface PhonebookEntry {
+  name: string;
+  phone: string;
+  phone_type?: string;
+}
+
 export interface SmsThread {
   id: string;
   recipients: SmsRecipient[];

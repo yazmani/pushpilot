@@ -83,6 +83,36 @@ describe('contactList', () => {
     expect(contactList([])).toEqual([]);
   });
 
+  it('adds the phone contacts, one entry per number however it is written', () => {
+    const list = contactList(
+      [thread([{ address: '+15550001' }, { address: '+15550003', name: 'Linus' }])],
+      [
+        { name: 'Grace', phone: '+1 (555) 000-1', phone_type: 'mobile' },
+        { name: 'Ada', phone: '+1 555-0002' },
+      ],
+    );
+    expect(list).toEqual([
+      { name: 'Ada', address: '+15550002' },
+      { name: 'Grace', address: '+15550001' },
+      { name: 'Linus', address: '+15550003' },
+    ]);
+  });
+
+  it('keeps every number of a contact with several', () => {
+    const list = contactList(
+      [],
+      [
+        { name: 'Ada', phone: '+15550001', phone_type: 'mobile' },
+        { name: 'Ada', phone: '+15550009', phone_type: 'work' },
+      ],
+    );
+    expect(list.map((c) => c.address)).toEqual(['+15550001', '+15550009']);
+  });
+
+  it('leaves out senders that have no number to text back', () => {
+    expect(contactList([thread([{ address: 'MyBank', name: 'My Bank' }])])).toEqual([]);
+  });
+
   it('skips empty or whitespace-only addresses', () => {
     expect(contactList([thread([{ address: '' }, { address: '   ', name: 'Ghost' }, { address: '+15550001' }])])).toEqual([
       { name: undefined, address: '+15550001' },

@@ -2,8 +2,8 @@ import clsx from 'clsx';
 import { ArrowLeft, MessageSquareText, RefreshCw, SquarePen } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
-import type { Device, SmsThread } from '@/core/pushbullet/types';
-import { type Contact, contactList, deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
+import type { Device, PhonebookEntry, SmsThread } from '@/core/pushbullet/types';
+import { contactList, deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
 import {
   Avatar,
   Centered,
@@ -98,10 +98,6 @@ export function SmsView({
     void refresh();
   }, [refresh]);
 
-  // Above the early return below: hooks must run on every render.
-  const deviceThreads = device ? smsThreads[device] : undefined;
-  const contacts = useMemo(() => contactList(deviceThreads ?? []), [deviceThreads]);
-
   if (!phones.length) {
     return (
       <Empty icon={<MessageSquareText size={24} />} title={i18n.t('sms.noPhoneTitle')}>
@@ -118,7 +114,7 @@ export function SmsView({
     composing && device ? (
       <NewMessage
         device={device}
-        contacts={contacts}
+        threads={threads}
         onBack={() => setComposing(false)}
         onSent={() => {
           setComposing(false);
@@ -246,18 +242,30 @@ function ThreadRow({ t, active, onOpen }: { t: SmsThread; active?: boolean; onOp
 
 function NewMessage({
   device,
-  contacts,
+  threads,
   onBack,
   onSent,
 }: {
   device: string;
-  contacts: Contact[];
+  threads: SmsThread[];
   onBack: () => void;
   onSent: () => void;
 }) {
   const notify = useToast();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
+  // The phone's contacts, if it shares them; past threads are suggested either way.
+  const [phonebook, setPhonebook] = useState<PhonebookEntry[]>([]);
+  useEffect(() => {
+    let current = true;
+    call('sms.phonebook', { device })
+      .then((list) => current && setPhonebook(list))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [device]);
+  const contacts = useMemo(() => contactList(threads, phonebook), [threads, phonebook]);
   const send = async () => {
     const addresses = to
       .split(/[,;]/)
