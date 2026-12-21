@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanTitle,
   formatDuration,
+  isFetchablePreviewUrl,
+  isPrivateHost,
   linkKind,
   parseHtmlPreview,
   samePage,
@@ -119,6 +121,56 @@ describe('cleanTitle', () => {
 
   it('keeps a homepage title that is the site name', () => {
     expect(cleanTitle('appstorrent - games for macOS', 'appstorrent - games for macOS')).toBe('appstorrent - games for macOS');
+  });
+});
+
+describe('isPrivateHost', () => {
+  it.each([
+    ['localhost', true],
+    ['foo.localhost', true],
+    ['127.0.0.1', true],
+    ['127.53.0.2', true],
+    ['10.0.0.5', true],
+    ['172.16.0.1', true],
+    ['172.31.255.255', true],
+    ['192.168.1.1', true],
+    ['169.254.1.1', true],
+    ['0.0.0.0', true],
+    ['::1', true],
+    ['::ffff:7f00:1', true], // URL-normalised ::ffff:127.0.0.1
+    ['::ffff:c0a8:101', true], // URL-normalised ::ffff:192.168.1.1
+    ['::ffff:a9fe:a9fe', true], // URL-normalised ::ffff:169.254.169.254
+    ['0:0:0:0:0:ffff:7f00:1', true],
+    ['fe80::1', true],
+    ['fd00::1', true],
+    ['2130706433', true], // bare-integer form of 127.0.0.1
+  ])('%s is private: %s', (host, expected) => {
+    expect(isPrivateHost(host)).toBe(expected);
+  });
+
+  it.each(['8.8.8.8', '::ffff:808:808', '172.15.0.1', '172.32.0.1', 'example.com', '2606:2800:220:1:248:1893:2571:1'])(
+    '%s is public',
+    (host) => {
+      expect(isPrivateHost(host)).toBe(false);
+    },
+  );
+});
+
+describe('isFetchablePreviewUrl', () => {
+  it('allows https links to public hosts', () => {
+    expect(isFetchablePreviewUrl('https://example.com/article')).toBe(true);
+  });
+
+  it('drops http and private hosts', () => {
+    expect(isFetchablePreviewUrl('http://example.com/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://192.168.1.1/admin')).toBe(false);
+    expect(isFetchablePreviewUrl('https://localhost:8080/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://[::1]/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://[::ffff:127.0.0.1]/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://[::ffff:192.168.1.1]/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://[::ffff:169.254.169.254]/')).toBe(false);
+    expect(isFetchablePreviewUrl('https://[::ffff:8.8.8.8]/')).toBe(true);
+    expect(isFetchablePreviewUrl('not a url')).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Tab } from '@/core/storage/store';
 import { IconButton } from '@/ui/components';
@@ -88,23 +88,56 @@ export function Dashboard({ initialTab, intent }: { initialTab: Tab; intent: Int
 
 /** The popup's Send view as a panel sliding in from the side. */
 function Composer({ target, onClose, onOpenFeed }: { target?: string; onClose: () => void; onOpenFeed: () => void }) {
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Keep Tab inside the dialog, and hand focus back to whatever opened it.
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const el = panel.current;
+    if (el && !el.contains(document.activeElement)) {
+      el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !el) return;
+      const focusable = [
+        ...el.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      ].filter((n) => !n.hasAttribute('disabled') && n.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', trap);
+    return () => {
+      document.removeEventListener('keydown', trap);
+      if (prev?.isConnected) prev.focus();
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="presentation">
       <div className="animate-fade absolute inset-0 bg-black/25 backdrop-blur-[2px]" onClick={onClose} />
       <section
+        ref={panel}
         role="dialog"
+        aria-modal="true"
         aria-label={i18n.t('dash.newPush')}
         className="animate-slide relative flex h-full w-[460px] max-w-full flex-col border-s border-line bg-bg shadow-[0_0_60px_-10px_rgba(0,0,0,0.35)]"
       >
         <div className="flex shrink-0 items-center gap-2 px-5 pb-1 pt-5">
           <h2 className="flex-1 text-lg font-extrabold tracking-[-0.02em]">{i18n.t('dash.newPush')}</h2>
-          <IconButton label={i18n.t('gallery.close')} onClick={onClose}>
+          <IconButton data-autofocus label={i18n.t('gallery.close')} onClick={onClose}>
             <X size={18} />
           </IconButton>
         </div>

@@ -104,12 +104,38 @@ export async function toDataUrl(url: string | undefined, maxBytes = 1_500_000): 
   const hit = dataUrlCache.get(url);
   if (hit) return hit;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return;
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > maxBytes) return;
+    // Stream with the cap enforced as we go, instead of buffering a huge
+    // image first and only then noticing it is too big.
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    const reader = res.body?.getReader();
+    if (reader) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          void reader.cancel().catch(() => undefined);
+          return;
+        }
+        chunks.push(value);
+      }
+    } else {
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength > maxBytes) return;
+      total = buf.byteLength;
+      chunks.push(new Uint8Array(buf));
+    }
+    const buf = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) {
+      buf.set(c, at);
+      at += c.byteLength;
+    }
     const type = res.headers.get('content-type') || 'image/png';
-    const data = `data:${type};base64,${toBase64(buf)}`;
+    const data = `data:${type};base64,${toBase64(buf.buffer as ArrayBuffer)}`;
     if (dataUrlCache.size > 50) dataUrlCache.clear();
     dataUrlCache.set(url, data);
     return data;

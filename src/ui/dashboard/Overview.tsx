@@ -1,11 +1,11 @@
 import clsx from 'clsx';
 import { BellRing, FolderOpen, Inbox, MessageSquareText, MonitorSmartphone, Plus, Send } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { call } from '@/core/messaging/rpc';
 import { deviceKind, deviceName, isReachable, threadName, timeAgo } from '@/core/utils/format';
 import { Avatar, Button, DeviceGlyph, TypeTile } from '@/ui/components';
 import { fileKind } from '@/ui/features/feed/classify';
-import { extension, type FeedContext, FeedItem, FILE_ICONS } from '@/ui/features/feed/FeedItem';
+import { extension, type FeedContext, FeedItem, FILE_ICONS, makeFeedContext } from '@/ui/features/feed/FeedItem';
 import { imageSrc } from '@/ui/features/feed/Gallery';
 import { MirrorCard } from '@/ui/features/phone/MirrorCard';
 import { recipientImage } from '@/ui/features/sms/ThreadView';
@@ -45,7 +45,11 @@ export function Overview({
     'mirrors',
     'smsThreads',
   ]);
-  const ctx: FeedContext = { devices, chats, subscriptions, me, selfDeviceIden, previews };
+  const ctx: FeedContext = useMemo(
+    () => makeFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }),
+    [devices, chats, subscriptions, me, selfDeviceIden, previews],
+  );
+  const goFeed = useCallback(() => onPage('feed'), [onPage]);
   const now = Date.now() / 1000;
 
   const week = useMemo(() => pushes.filter((p) => p.created > now - WEEK).length, [pushes, now]);
@@ -126,7 +130,7 @@ export function Overview({
           {pushes.length ? (
             <ul className="divide-y divide-line">
               {pushes.slice(0, 6).map((p) => (
-                <FeedItem key={p.iden} push={p} ctx={ctx} isNew={false} onPerson={() => onPage('feed')} />
+                <FeedItem key={p.iden} push={p} ctx={ctx} isNew={false} onPerson={goFeed} />
               ))}
             </ul>
           ) : (

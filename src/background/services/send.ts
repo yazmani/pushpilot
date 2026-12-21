@@ -10,8 +10,22 @@ import { sendOrQueue } from '@/background/services/outbox';
 import { guard, requireClient } from '@/background/session';
 import { i18n } from '#i18n';
 
-/** Creates one push per target (Pushbullet takes a single target per push). */
-export async function sendPush(push: OutgoingPush, targets: string[]) {
+export interface SendFailure {
+  target: string;
+  error: unknown;
+}
+
+export interface SendOutcome {
+  sent: string[];
+  failed: SendFailure[];
+}
+
+/**
+ * Creates one push per target (Pushbullet takes a single target per push).
+ * Successful pushes are recorded; failures are reported per target instead of
+ * thrown, so callers can queue only what didn't go out.
+ */
+export async function sendPush(push: OutgoingPush, targets: string[]): Promise<SendOutcome> {
   const pb = await requireClient();
   const self = await store.get('selfDeviceIden');
   const list = targets.length ? targets : ['all'];
@@ -28,13 +42,24 @@ export async function sendPush(push: OutgoingPush, targets: string[]) {
       return guard(() => pb.createPush(body));
     }),
   );
-  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-  for (const r of results) if (r.status === 'fulfilled') await rememberPush(r.value);
-  if (failed.length === results.length) throw failed[0]!.reason;
-  if (failed.length)
-    throw new Error(
-      i18n.t('bg.partial', [String(results.length - failed.length), String(results.length), failed[0]!.reason?.message ?? '']),
-    );
+  const sent: string[] = [];
+  const failed: SendFailure[] = [];
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i]!;
+    if (r.status === 'fulfilled') {
+      sent.push(list[i]!);
+      await rememberPush(r.value);
+    } else {
+      failed.push({ target: list[i]!, error: r.reason });
+    }
+  }
+  return { sent, failed };
+}
+
+/** Error for a send where some targets went out and others didn't (for toasts). */
+export function partialError(sentCount: number, total: number, firstError: unknown): Error {
+  const message = firstError instanceof Error ? firstError.message : String(firstError ?? '');
+  return new Error(i18n.t('bg.partial', [String(sentCount), String(total), message]));
 }
 
 async function describeTargets(targets: string[]): Promise<string> {
@@ -76,7 +101,7 @@ export async function sendQuietly(push: OutgoingPush, targets: string[], label: 
 export async function sendImage(srcUrl: string, targets: string[], pageUrl?: string) {
   const pb = await requireClient();
   try {
-    const res = await fetch(srcUrl);
+    const res = await fetch(srcUrl, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(String(res.status));
     const blob = await res.blob();
     const name = decodeURIComponent(new URL(srcUrl).pathname.split('/').pop() || 'image').slice(0, 120) || 'image';

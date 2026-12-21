@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import * as store from '@/core/storage/store';
-import { type LinkPreview, parseHtmlPreview, youtubeId } from '@/core/utils/links';
+import { isFetchablePreviewUrl, type LinkPreview, parseHtmlPreview, youtubeId } from '@/core/utils/links';
 
 const KEEP = 400;
 const RETRY_FAILED_MS = 24 * 3_600_000;
@@ -45,6 +45,7 @@ async function fetchYouTube(url: string, id: string): Promise<LinkPreview> {
 }
 
 async function fetchOne(url: string): Promise<LinkPreview> {
+  if (!isFetchablePreviewUrl(url)) return { kind: 'web', failed: true, fetchedAt: Date.now() };
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', redirect: 'follow' });
     const type = res.headers.get('content-type') ?? '';
@@ -73,7 +74,7 @@ export async function fetchPreviews(urls: string[]) {
   const allSites = await browser.permissions.contains(SITE_ACCESS);
   const cache = await store.get('previews');
   const todo = [...new Set(urls)]
-    .filter((u) => /^https?:/i.test(u))
+    .filter((u) => isFetchablePreviewUrl(u) || (/^https?:/i.test(u) && !!youtubeId(u)))
     .filter((u) => allSites || youtubeId(u))
     .filter((u) => {
       const hit = cache[u];

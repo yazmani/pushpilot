@@ -159,6 +159,74 @@ export function parseHtmlPreview(html: string, pageUrl: string): LinkPreview {
   };
 }
 
+/**
+ * Whether a host is loopback or a private / link-local range. Preview fetches
+ * run with the extension's host permissions, so a link pointing at
+ * 192.168.x.x or localhost would otherwise be fetched from the browser's
+ * own network. Hostnames from URL() are normalised: decimal/hex IPv4 forms
+ * become dotted quads, while IPv4-mapped IPv6 becomes hex groups
+ * (e.g. ::ffff:7f00:1 for 127.0.0.1).
+ */
+export function isPrivateHost(hostname: string): boolean {
+  const host = hostname
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^\[|\]$/g, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost')) return true;
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  }
+  if (/^\d+$/.test(host)) {
+    // A bare integer is an IPv4 address in WHATWG URL form (2130706433 = 127.0.0.1).
+    const n = Number(host);
+    return (
+      n >>> 24 === 127 ||
+      n >>> 24 === 10 ||
+      n >>> 24 === 0 ||
+      n >>> 16 === 0xa9fe ||
+      n >>> 16 === 0xc0a8 ||
+      (n >>> 24 === 172 && ((n >>> 16) & 0xf0) === 0x10)
+    );
+  }
+  if (host.includes(':')) {
+    // IPv6: loopback / unspecified, link-local fe80::/10, unique-local fc00::/7.
+    const first = Number.parseInt(host.split(':')[0] || '0', 16);
+    if (host === '::1' || host === '::' || (first >= 0xfe80 && first <= 0xfeff) || (first >= 0xfc00 && first <= 0xfdff))
+      return true;
+    const embedded = host.match(/:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (embedded) return isPrivateHost(embedded[1]!);
+    // WHATWG URL serialises ::ffff:127.0.0.1 as ::ffff:7f00:1 (also match ::7f00:1 and expanded forms).
+    const mapped = host.match(/^(?:::|(?:0+:){5})(?:ffff:)?([\da-f]{1,4}):([\da-f]{1,4})$/);
+    if (mapped) {
+      const hi = Number.parseInt(mapped[1]!, 16);
+      const lo = Number.parseInt(mapped[2]!, 16);
+      return isPrivateHost(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+    }
+    return false;
+  }
+  return false;
+}
+
+/**
+ * Only https links to public hosts may be fetched for a preview: http is
+ * dropped (a link's preview isn't worth plain-text / intranet probing), and
+ * redirects are followed by fetch itself, so a public URL that redirects
+ * inward is a residual risk this check can't close.
+ */
+export function isFetchablePreviewUrl(url: string): boolean {
+  const u = parse(url);
+  return !!u && u.protocol === 'https:' && !isPrivateHost(u.hostname);
+}
+
 /** Whether two URLs are the same page (ignoring www., trailing slashes, query noise; YouTube by video). */
 export function samePage(a: string, b: string): boolean {
   try {

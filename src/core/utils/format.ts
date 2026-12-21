@@ -62,6 +62,18 @@ export function threadName(t: SmsThread): string {
   return t.recipients.map((r) => r.name || formatPhone(r.number || r.address)).join(', ');
 }
 
+/** Known contacts from past threads, one entry per address (named ones first). */
+export function contactList(threads: SmsThread[]): { name?: string; address: string }[] {
+  const byAddress = new Map<string, { name?: string; address: string }>();
+  for (const t of threads) {
+    for (const r of t.recipients) {
+      const prev = byAddress.get(r.address);
+      if (!prev || (!prev.name && r.name)) byAddress.set(r.address, { name: r.name, address: r.address });
+    }
+  }
+  return [...byAddress.values()].sort((a, b) => (a.name ?? a.address).localeCompare(b.name ?? b.address));
+}
+
 export function host(url: string | undefined): string {
   if (!url) return '';
   try {

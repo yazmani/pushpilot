@@ -5,6 +5,11 @@ import { i18n } from '#i18n';
 export const API = 'https://api.pushbullet.com';
 export const STREAM = 'wss://stream.pushbullet.com/websocket/';
 
+/** Pushbullet's wording for a send blocked by an idle account (it still answers 401). */
+export function isDormantMessage(message: string): boolean {
+  return /not been used for over a month/i.test(message);
+}
+
 function clock(ms: number) {
   return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
@@ -15,6 +20,8 @@ export class ApiError extends Error {
     message: string,
     /** For 429s: when Pushbullet lifts the limit (ms since epoch). */
     readonly retryAt?: number,
+    /** Sends blocked because the account has been idle for over a month; the token itself is still valid. */
+    readonly dormant = false,
   ) {
     super(message);
   }
@@ -40,7 +47,9 @@ export class Pushbullet {
   ) {}
 
   private async call<T>(path: string, init: { method?: string; body?: Json } = {}): Promise<T> {
+    // A hung request would stall the sync queue behind it forever.
     const res = await fetch(API + path, {
+      signal: AbortSignal.timeout(30_000),
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: {
         'Access-Token': this.token,
@@ -62,7 +71,12 @@ export class Pushbullet {
       } catch {
         // non-JSON error body
       }
-      throw new ApiError(res.status, message || i18n.t('bg.requestFailed', [String(res.status)]));
+      throw new ApiError(
+        res.status,
+        message || i18n.t('bg.requestFailed', [String(res.status)]),
+        undefined,
+        isDormantMessage(message),
+      );
     }
     const text = await res.text();
     return (text ? JSON.parse(text) : {}) as T;
@@ -163,17 +177,19 @@ export class Pushbullet {
     await new Promise<void>((resolve, reject) => {
       // XHR (when present) for progress events; the service worker falls back to fetch.
       if (typeof XMLHttpRequest === 'undefined') {
-        fetch(ticket.upload_url, { method: 'POST', body: form }).then(
+        fetch(ticket.upload_url, { method: 'POST', body: form, signal: AbortSignal.timeout(120_000) }).then(
           (r) => (r.ok ? resolve() : reject(new ApiError(r.status, i18n.t('bg.uploadFailed')))),
           reject,
         );
         return;
       }
       const xhr = new XMLHttpRequest();
+      xhr.timeout = 120_000;
       xhr.open('POST', ticket.upload_url);
       xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
       xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, i18n.t('bg.uploadFailed'))));
       xhr.onerror = () => reject(new Error(i18n.t('bg.uploadOffline')));
+      xhr.ontimeout = () => reject(new DOMException(i18n.t('bg.uploadFailed'), 'TimeoutError'));
       xhr.send(form);
     });
     return { file_name: ticket.file_name, file_type: ticket.file_type, file_url: ticket.file_url };
