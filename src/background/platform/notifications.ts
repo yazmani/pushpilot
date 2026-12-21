@@ -88,11 +88,66 @@ export function clear(id: string) {
   return browser.notifications.clear(id);
 }
 
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
+function toBase64(bytes: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
+}
+
+/**
+ * Reads a response body while enforcing a byte cap as chunks arrive. With
+ * `idleMs`, a body that stops arriving for that long is abandoned with a
+ * TimeoutError, however long the whole download takes.
+ */
+export async function readBytesWithLimit(
+  res: Response,
+  maxBytes: number,
+  { idleMs }: { idleMs?: number } = {},
+): Promise<Uint8Array | undefined> {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body?.getReader();
+  if (reader) {
+    for (;;) {
+      const { done, value } = await (idleMs ? readWithin(reader, idleMs) : reader.read());
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        return;
+      }
+      chunks.push(value);
+    }
+  } else {
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > maxBytes) return;
+    return new Uint8Array(buf);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
+}
+
+/** One read, cancelling the stream if nothing arrives within `ms`. */
+async function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // Reject before cancelling: cancel() settles the pending read as done,
+      // which would otherwise win the race and look like a complete body.
+      reject(new DOMException('The download stalled', 'TimeoutError'));
+      void reader.cancel().catch(() => undefined);
+    }, ms);
+  });
+  try {
+    return await Promise.race([reader.read(), stalled]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const dataUrlCache = new Map<string, string>();
@@ -104,12 +159,12 @@ export async function toDataUrl(url: string | undefined, maxBytes = 1_500_000): 
   const hit = dataUrlCache.get(url);
   if (hit) return hit;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return;
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > maxBytes) return;
+    const bytes = await readBytesWithLimit(res, maxBytes);
+    if (!bytes) return;
     const type = res.headers.get('content-type') || 'image/png';
-    const data = `data:${type};base64,${toBase64(buf)}`;
+    const data = `data:${type};base64,${toBase64(bytes)}`;
     if (dataUrlCache.size > 50) dataUrlCache.clear();
     dataUrlCache.set(url, data);
     return data;

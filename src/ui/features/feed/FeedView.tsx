@@ -17,16 +17,16 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Push } from '@/core/pushbullet/types';
 import { dayLabel, personName } from '@/core/utils/format';
-import { Avatar, Button, Empty, Group, IconButton, Spinner } from '@/ui/components';
+import { Avatar, Button, Empty, Group, IconButton, onRadioKeyDown, Spinner } from '@/ui/components';
 import { useStore } from '@/ui/hooks/use-store';
 import { useRun } from '@/ui/hooks/use-toast';
 import { counterpart, FILE_KINDS, fileKind, type FileKind, type Filter, matches } from './classify';
 import { Conversation } from './Conversation';
-import { type FeedContext, FeedItem } from './FeedItem';
+import { type FeedContext, FeedItem, useFeedContext } from './FeedItem';
 import { Gallery, monthLabel } from './Gallery';
 import { JumpToMonth, type Month, monthKey, monthOf, SectionHeading } from './JumpToMonth';
 import { Outbox } from './Outbox';
@@ -106,7 +106,7 @@ export function FeedView() {
   const filesOn = filter.kind === 'type' && filter.type === 'file';
   const gallery = filesOn && filter.file === 'image';
   const hasChannels = settings.showChannels && pushes.some((p) => p.channel_iden);
-  const ctx: FeedContext = { devices, chats, subscriptions, me, selfDeviceIden, previews };
+  const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
 
   // Ask the worker for previews of links on screen it hasn't looked up yet.
   const missing = useMemo(
@@ -155,6 +155,32 @@ export function FeedView() {
     setScrollTo(null);
   }, [scrollTo, limit]);
 
+  // Stable identities so memoised FeedItems don't re-render on every parent
+  // render. Declared before the early return below: opening a conversation
+  // must not change how many hooks run.
+  const onPerson = useCallback((email: string) => setFilter({ kind: 'person', email }), []);
+  const toggle = useCallback(
+    (iden: string) =>
+      setSelected((s) => {
+        const next = new Set(s ?? []);
+        if (next.has(iden)) next.delete(iden);
+        else next.add(iden);
+        return next;
+      }),
+    [],
+  );
+  const openPicker = useCallback(
+    (day: number) => {
+      setPicking(day);
+      if (!moreOnServer || loadingAll) return;
+      setLoadingAll(true);
+      void call('pushes.all')
+        .catch(() => undefined)
+        .finally(() => setLoadingAll(false));
+    },
+    [moreOnServer, loadingAll],
+  );
+
   if (filter.kind === 'person') {
     return (
       <Conversation
@@ -172,14 +198,6 @@ export function FeedView() {
     setSearching(false);
   };
 
-  const openPicker = (day: number) => {
-    setPicking(day);
-    if (!moreOnServer || loadingAll) return;
-    setLoadingAll(true);
-    void call('pushes.all')
-      .catch(() => undefined)
-      .finally(() => setLoadingAll(false));
-  };
   const jump = ({ year, month }: Month) => {
     setPicking(null);
     // The newest push of that month; render down to it, then scroll there.
@@ -199,13 +217,6 @@ export function FeedView() {
   const canJump = moreOnServer || (visible.length > 1 && monthKey(visible[0]!.created) !== monthKey(visible.at(-1)!.created));
 
   const shown = visible.slice(0, limit);
-  const toggle = (iden: string) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (next.has(iden)) next.delete(iden);
-      else next.add(iden);
-      return next;
-    });
   const allSelected = !!selected && shown.length > 0 && shown.every((p) => selected.has(p.iden));
   const bulk = async (method: 'push.dismissMany' | 'push.deleteMany', done: string) => {
     if (!selected?.size) return;
@@ -240,15 +251,22 @@ export function FeedView() {
         ) : (
           <>
             <div className="flex min-w-0 flex-1 rounded-xl bg-sunken p-[3px]" role="radiogroup" aria-label={i18n.t('feed.show')}>
-              {TYPES.map(({ type, icon: Icon }) => {
-                const on = type === 'all' ? filter.kind === 'all' : filter.kind === 'type' && filter.type === type;
+              {TYPES.map(({ type, icon: Icon }, i) => {
+                const activeIndex = TYPES.findIndex(({ type: t }) =>
+                  t === 'all' ? filter.kind === 'all' : filter.kind === 'type' && filter.type === t,
+                );
+                const on = i === activeIndex;
+                const choose = (t: (typeof TYPES)[number]['type']) =>
+                  setFilter(t === 'all' ? { kind: 'all' } : { kind: 'type', type: t });
                 return (
                   <button
                     key={type}
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => setFilter(type === 'all' ? { kind: 'all' } : { kind: 'type', type })}
+                    tabIndex={i === (activeIndex >= 0 ? activeIndex : 0) ? 0 : -1}
+                    onClick={() => choose(type)}
+                    onKeyDown={(e) => onRadioKeyDown(e, i, TYPES.length, (next) => choose(TYPES[next]!.type))}
                     className={clsx(
                       'flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1.5 text-xs font-bold transition-colors',
                       on ? 'bg-surface text-accent-strong shadow-sm' : 'text-muted hover:text-ink',
@@ -325,18 +343,16 @@ export function FeedView() {
         ) : gallery ? (
           <Gallery pushes={shown} onPick={canJump ? openPicker : undefined} />
         ) : (
-          <DayGroups pushes={shown} onPick={canJump && !selected ? openPicker : undefined}>
-            {(p) => (
-              <FeedItem
-                key={p.iden}
-                push={p}
-                ctx={ctx}
-                isNew={p.created > seenAt && p.source_device_iden !== selfDeviceIden && p.direction !== 'outgoing'}
-                onPerson={(email) => setFilter({ kind: 'person', email })}
-                select={selected ? { on: selected.has(p.iden), toggle: () => toggle(p.iden) } : undefined}
-              />
-            )}
-          </DayGroups>
+          <DayGroups
+            pushes={shown}
+            ctx={ctx}
+            seenAt={seenAt}
+            selfDeviceIden={selfDeviceIden}
+            selected={selected}
+            onPerson={onPerson}
+            onToggle={toggle}
+            onPick={canJump && !selected ? openPicker : undefined}
+          />
         )}
         {(visible.length > limit || moreOnServer) && (
           <div ref={sentinel} className="grid h-12 place-items-center">
@@ -410,15 +426,25 @@ function SubChip({ on, onClick, children }: { on: boolean; onClick: () => void; 
   );
 }
 
-function DayGroups({
+const DayGroups = memo(function DayGroups({
   pushes,
+  ctx,
+  seenAt,
+  selfDeviceIden,
+  selected,
+  onPerson,
+  onToggle,
   onPick,
-  children,
 }: {
   pushes: Push[];
+  ctx: FeedContext;
+  seenAt: number;
+  selfDeviceIden: string | null;
+  selected: Set<string> | null;
+  onPerson: (email: string) => void;
+  onToggle: (iden: string) => void;
   /** Opens the month picker from a day's heading. */
   onPick?: (day: number) => void;
-  children: (p: Push) => ReactNode;
 }) {
   const groups: { label: string; day: number; items: Push[] }[] = [];
   for (const p of pushes) {
@@ -432,9 +458,21 @@ function DayGroups({
       {groups.map((g) => (
         <section key={g.label} data-day={g.label} className="mb-3">
           <SectionHeading label={g.label} onPick={onPick && (() => onPick(g.day))} />
-          <Group>{g.items.map(children)}</Group>
+          <Group>
+            {g.items.map((p) => (
+              <FeedItem
+                key={p.iden}
+                push={p}
+                ctx={ctx}
+                isNew={p.created > seenAt && p.source_device_iden !== selfDeviceIden && p.direction !== 'outgoing'}
+                onPerson={onPerson}
+                selected={selected ? selected.has(p.iden) : undefined}
+                onToggle={selected ? onToggle : undefined}
+              />
+            ))}
+          </Group>
         </section>
       ))}
     </>
   );
-}
+});

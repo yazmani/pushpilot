@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import * as store from '@/core/storage/store';
-import { type LinkPreview, parseHtmlPreview, youtubeId } from '@/core/utils/links';
+import { isFetchablePreviewUrl, type LinkPreview, parseHtmlPreview, youtubeId } from '@/core/utils/links';
 
 const KEEP = 400;
 const RETRY_FAILED_MS = 24 * 3_600_000;
@@ -45,8 +45,17 @@ async function fetchYouTube(url: string, id: string): Promise<LinkPreview> {
 }
 
 async function fetchOne(url: string): Promise<LinkPreview> {
+  if (!isFetchablePreviewUrl(url)) return { kind: 'web', failed: true, fetchedAt: Date.now() };
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000), credentials: 'omit', redirect: 'follow' });
+    // A public link can redirect to a private address. fetch() follows that hop
+    // before we can look (with redirect: 'manual' the Location header is
+    // hidden, so we can't check it first), but the request carries no cookies
+    // and the answer is never read or stored as a preview.
+    if (res.url && !isFetchablePreviewUrl(res.url)) {
+      void res.body?.cancel().catch(() => undefined);
+      return { kind: 'web', failed: true, fetchedAt: Date.now() };
+    }
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !type.includes('html')) return { kind: 'web', failed: true, fetchedAt: Date.now() };
     // Metadata lives in <head>; never read more than the first ~300 KB.
@@ -73,7 +82,7 @@ export async function fetchPreviews(urls: string[]) {
   const allSites = await browser.permissions.contains(SITE_ACCESS);
   const cache = await store.get('previews');
   const todo = [...new Set(urls)]
-    .filter((u) => /^https?:/i.test(u))
+    .filter((u) => isFetchablePreviewUrl(u) || (/^https?:/i.test(u) && !!youtubeId(u)))
     .filter((u) => allSites || youtubeId(u))
     .filter((u) => {
       const hit = cache[u];

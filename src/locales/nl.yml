@@ -453,6 +453,7 @@ bg:
   opened: Geopend in een nieuw tabblad
   done: Klaar
   partial: Verstuurd naar $1 van de $2. $3
+  willRetry: 'Wordt vanzelf opnieuw geprobeerd: $1.'
   yourOtherDevices: je andere apparaten
   sendFailed: Versturen mislukt
   nothingTitle: Niets om te pushen
@@ -528,6 +529,7 @@ dash:
   smsSubtitle: 'Sms’en vanaf je computer'
   viewGrid: 'Raster'
   viewList: 'Lijst'
+  viewAs: 'Bestanden tonen als'
   colName: 'Naam'
   colFrom: 'Van'
   colType: 'Type'

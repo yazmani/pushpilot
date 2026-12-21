@@ -452,6 +452,7 @@ bg:
   opened: Otwarto w nowej karcie
   done: Gotowe
   partial: 'Wysłano: $1 z $2. $3'
+  willRetry: 'Ponowna próba nastąpi automatycznie: $1.'
   yourOtherDevices: twoje inne urządzenia
   sendFailed: Nie udało się wysłać
   nothingTitle: Nie ma czego wysłać
@@ -525,6 +526,7 @@ dash:
   smsSubtitle: 'Pisz SMS-y z komputera'
   viewGrid: 'Siatka'
   viewList: 'Lista'
+  viewAs: 'Pokaż pliki jako'
   colName: 'Nazwa'
   colFrom: 'Od'
   colType: 'Typ'

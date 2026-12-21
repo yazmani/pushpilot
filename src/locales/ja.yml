@@ -454,6 +454,7 @@ bg:
   opened: 新しいタブで開きました
   done: 完了
   partial: $2 台中 $1 台に送信しました。$3
+  willRetry: 自動で再送します：$1。
   yourOtherDevices: 他のデバイス
   sendFailed: 送信できませんでした
   nothingTitle: プッシュするものがありません
@@ -527,6 +528,7 @@ dash:
   smsSubtitle: 'パソコンから SMS を送る'
   viewGrid: 'グリッド'
   viewList: 'リスト'
+  viewAs: 'ファイルの表示方法'
   colName: '名前'
   colFrom: '送信元'
   colType: '種類'

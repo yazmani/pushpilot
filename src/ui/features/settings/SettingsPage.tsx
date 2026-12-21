@@ -356,6 +356,7 @@ function SettingsContent() {
           <Section id="appearance" title={i18n.t('settings.section.appearance')}>
             <Row label={i18n.t('settings.theme')}>
               <Segmented<Theme>
+                ariaLabel={i18n.t('settings.theme')}
                 value={settings.theme}
                 className="w-64"
                 options={[
@@ -368,6 +369,7 @@ function SettingsContent() {
             </Row>
             <Row label={i18n.t('settings.openOn')}>
               <Segmented<Tab>
+                ariaLabel={i18n.t('settings.openOn')}
                 value={settings.defaultTab}
                 className="w-72"
                 options={[
@@ -896,6 +898,7 @@ function SoundPicker({
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex-1 text-sm font-semibold">{i18n.t('settings.sound')}</span>
         <Segmented<SoundChoice>
+          ariaLabel={i18n.t('settings.sound')}
           value={value}
           options={SOUNDS.map((s) => ({ value: s.value, label: s.label() }))}
           className="w-[360px] max-w-full"

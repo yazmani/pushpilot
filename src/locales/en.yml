@@ -260,7 +260,7 @@ signIn:
   intro: Pushpilot moves links, notes, files and texts between your devices with your Pushbullet account, and brings your phone’s notifications to your desktop.
   button: Sign in with Pushbullet
   buttonHint: Uses your pushbullet.com sign-in (Pushpilot asks once to read it). Your password never reaches the extension.
-  useApproval: 'Approve on Pushbullet''s page instead'
+  useApproval: "Approve on Pushbullet's page instead"
   useApprovalHint: 'No pushbullet.com access needed, but the Pushbullet apps show your pushes under Following › Pushpilot instead of Me.'
   useToken: Use an access token instead
   token: Access token
@@ -454,6 +454,7 @@ bg:
   opened: Opened in a new tab
   done: Done
   partial: Sent to $1 of $2. $3
+  willRetry: 'Will retry on its own: $1.'
   yourOtherDevices: your other devices
   sendFailed: Couldn’t send
   nothingTitle: Nothing to push
@@ -529,6 +530,7 @@ dash:
   smsSubtitle: Text from your computer
   viewGrid: Grid
   viewList: List
+  viewAs: 'Show files as'
   colName: Name
   colFrom: From
   colType: Type

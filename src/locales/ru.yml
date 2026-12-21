@@ -452,6 +452,7 @@ bg:
   opened: Открыто в новой вкладке
   done: Готово
   partial: 'Отправлено: $1 из $2. $3'
+  willRetry: 'Повторим автоматически: $1.'
   yourOtherDevices: ваши другие устройства
   sendFailed: Не удалось отправить
   nothingTitle: Нечего отправлять
@@ -525,6 +526,7 @@ dash:
   smsSubtitle: 'Пишите SMS с компьютера'
   viewGrid: 'Сетка'
   viewList: 'Список'
+  viewAs: 'Показывать файлы'
   colName: 'Название'
   colFrom: 'От'
   colType: 'Тип'

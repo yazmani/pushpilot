@@ -57,8 +57,14 @@ export async function guard<T>(task: () => Promise<T>): Promise<T> {
       await store.set({ rateLimitedUntil: err.retryAt });
     }
     if (err instanceof ApiError && err.status === 401) {
-      await store.set({ lastError: i18n.t('bg.tokenRejected') });
-      await onExpired();
+      if (err.dormant) {
+        // The token is fine; Pushbullet only refuses sends until the account
+        // is used again. Signing out would wipe a working sign-in.
+        await store.set({ lastError: err.message });
+      } else {
+        await store.set({ lastError: i18n.t('bg.tokenRejected') });
+        await onExpired();
+      }
     }
     throw err;
   }

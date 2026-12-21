@@ -12,6 +12,7 @@ import {
   FileVideo,
   Trash,
 } from 'lucide-react';
+import { memo, useMemo } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Chat, Device, Push, Subscription, User } from '@/core/pushbullet/types';
 import { deviceName, host, isImage, looksLikeUrl, personName, pushOpenUrl, pushText, timeAgo } from '@/core/utils/format';
@@ -38,6 +39,19 @@ export function extension(name?: string) {
 }
 
 export interface FeedContext {
+  /** Keyed by iden, so rows look up their device / chat / channel in O(1). */
+  devicesByIden: Map<string, Device>;
+  /** Keyed by email_normalized. */
+  chatsByEmail: Map<string, Chat>;
+  /** Keyed by channel iden. */
+  subscriptionsByChannel: Map<string, Subscription>;
+  me: User | null;
+  selfDeviceIden: string | null;
+  previews: Record<string, LinkPreview>;
+}
+
+/** The store slices a feed row reads, before they're indexed. */
+export interface FeedSource {
   devices: Device[];
   chats: Chat[];
   subscriptions: Subscription[];
@@ -46,9 +60,24 @@ export interface FeedContext {
   previews: Record<string, LinkPreview>;
 }
 
+/** The lookup maps every feed row shares, rebuilt only when one of the slices changes. */
+export function useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews }: FeedSource): FeedContext {
+  return useMemo(
+    () => ({
+      devicesByIden: new Map(devices.map((d) => [d.iden, d])),
+      chatsByEmail: new Map(chats.map((c) => [c.with.email_normalized, c])),
+      subscriptionsByChannel: new Map(subscriptions.map((s) => [s.channel.iden, s])),
+      me,
+      selfDeviceIden,
+      previews,
+    }),
+    [devices, chats, subscriptions, me, selfDeviceIden, previews],
+  );
+}
+
 function describe(p: Push, ctx: FeedContext, who: string | null, chat?: Chat, sub?: Subscription): string {
-  const source = ctx.devices.find((d) => d.iden === p.source_device_iden);
-  const target = ctx.devices.find((d) => d.iden === p.target_device_iden);
+  const source = p.source_device_iden ? ctx.devicesByIden.get(p.source_device_iden) : undefined;
+  const target = p.target_device_iden ? ctx.devicesByIden.get(p.target_device_iden) : undefined;
   const fromHere = !!source && source.iden === ctx.selfDeviceIden;
   const toHere = !!target && target.iden === ctx.selfDeviceIden;
   if (sub) return sub.channel.name;
@@ -81,8 +110,8 @@ function mergePreview(url: string, cached?: LinkPreview): LinkPreview {
 /** What a push shows: its title, the line under it, its picture and who it's with. Shared by the feed's rows and the full page's preview. */
 export function summarize(p: Push, ctx: FeedContext) {
   const who = counterpart(p, ctx.me);
-  const chat = who ? ctx.chats.find((c) => c.with.email_normalized === who) : undefined;
-  const sub = p.channel_iden ? ctx.subscriptions.find((s) => s.channel.iden === p.channel_iden) : undefined;
+  const chat = who ? ctx.chatsByEmail.get(who) : undefined;
+  const sub = p.channel_iden ? ctx.subscriptionsByChannel.get(p.channel_iden) : undefined;
   const url = pushOpenUrl(p);
   const preview = p.type === 'link' && p.url ? mergePreview(p.url, ctx.previews[p.url]) : undefined;
   // Some apps send the address itself as the title; a real page title reads better.
@@ -101,19 +130,22 @@ export function summarize(p: Push, ctx: FeedContext) {
   return { who, chat, sub, url, preview, title, site, subtitle, imageFile, line: describe(p, ctx, who, chat, sub) };
 }
 
-export function FeedItem({
+export const FeedItem = memo(function FeedItem({
   push: p,
   ctx,
   isNew,
   onPerson,
-  select,
+  selected,
+  onToggle,
 }: {
   push: Push;
   ctx: FeedContext;
   isNew: boolean;
   onPerson: (email: string) => void;
-  /** Selection mode: a click toggles the item instead of opening it. */
-  select?: { on: boolean; toggle: () => void };
+  /** Selection mode: whether this item is ticked. */
+  selected?: boolean;
+  /** Selection mode callback; when passed, a click toggles the item instead of opening it. */
+  onToggle?: (iden: string) => void;
 }) {
   useNow();
   const notify = useToast();
@@ -148,32 +180,32 @@ export function FeedItem({
     <li
       className={clsx(
         'group relative flex items-start gap-3 px-3.5 py-3 transition-colors',
-        select?.on ? 'bg-accent-soft/60' : 'hover:bg-raised/50',
-        select && 'cursor-pointer select-none',
+        selected ? 'bg-accent-soft/60' : 'hover:bg-raised/50',
+        onToggle && 'cursor-pointer select-none',
       )}
-      aria-selected={select?.on}
+      aria-selected={onToggle ? !!selected : undefined}
       onClickCapture={
-        select
+        onToggle
           ? (e) => {
               e.preventDefault();
               e.stopPropagation();
-              select.toggle();
+              onToggle(p.iden);
             }
           : undefined
       }
     >
-      {select && (
+      {onToggle && (
         <span
           className={clsx(
             'absolute start-2 top-2 z-10 grid size-5 place-items-center rounded-full ring-2 ring-surface',
-            select.on ? 'bg-accent text-on-accent' : 'bg-surface text-transparent ring-line',
+            selected ? 'bg-accent text-on-accent' : 'bg-surface text-transparent ring-line',
           )}
           aria-hidden="true"
         >
           <Check size={12} strokeWidth={3} />
         </span>
       )}
-      {isNew && !select && (
+      {isNew && !onToggle && (
         <span className="absolute start-1.5 top-[26px] size-1.5 rounded-full bg-accent" aria-label={i18n.t('feed.new')} />
       )}
       <a href={url} target="_blank" rel="noreferrer" tabIndex={-1} className={url ? 'shrink-0' : 'pointer-events-none shrink-0'}>
@@ -217,7 +249,7 @@ export function FeedItem({
           <div
             className={clsx(
               '-me-1.5 flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100',
-              select && 'invisible',
+              onToggle && 'invisible',
             )}
           >
             {url && (
@@ -260,4 +292,4 @@ export function FeedItem({
       </div>
     </li>
   );
-}
+});

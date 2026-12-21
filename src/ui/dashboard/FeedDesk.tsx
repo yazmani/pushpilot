@@ -17,9 +17,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Push } from '@/core/pushbullet/types';
 import { dayLabel, extractCode, host, pushText, timeAgo } from '@/core/utils/format';
-import { Avatar, Button, CodeChip, Empty, Spinner, TypeTile } from '@/ui/components';
+import { Avatar, Button, CodeChip, Empty, onRadioKeyDown, Spinner, TypeTile } from '@/ui/components';
 import { type Filter, fileKind, matches } from '@/ui/features/feed/classify';
-import { extension, type FeedContext, FILE_ICONS, summarize } from '@/ui/features/feed/FeedItem';
+import { extension, type FeedContext, FILE_ICONS, useFeedContext, summarize } from '@/ui/features/feed/FeedItem';
 import { imageSrc } from '@/ui/features/feed/Gallery';
 import { useNow } from '@/ui/hooks/use-now';
 import { useStore } from '@/ui/hooks/use-store';
@@ -47,7 +47,7 @@ export function FeedDesk() {
     'previews',
     'historyCursor',
   ]);
-  const ctx: FeedContext = { devices, chats, subscriptions, me, selfDeviceIden, previews };
+  const ctx = useFeedContext({ devices, chats, subscriptions, me, selfDeviceIden, previews });
   const [type, setType] = useState<(typeof TYPES)[number]['type']>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -126,12 +126,14 @@ export function FeedDesk() {
             )}
           </div>
           <div className="flex rounded-xl bg-sunken p-[3px]" role="radiogroup" aria-label={i18n.t('feed.show')}>
-            {TYPES.map(({ type: t, icon: Icon }) => (
+            {TYPES.map(({ type: t, icon: Icon }, i) => (
               <button
                 key={t}
                 role="radio"
                 aria-checked={type === t}
+                tabIndex={type === t ? 0 : -1}
                 onClick={() => setType(t)}
+                onKeyDown={(e) => onRadioKeyDown(e, i, TYPES.length, (next) => setType(TYPES[next]!.type))}
                 className={clsx(
                   'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-xs font-bold transition-colors',
                   type === t ? 'bg-surface text-accent-strong shadow-sm' : 'text-muted hover:text-ink',

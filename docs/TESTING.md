@@ -9,6 +9,11 @@ Pure logic, no browser or network. Runs in CI on every push.
 - Link handling: kind detection, YouTube IDs, video timestamps, previews from URLs, Open Graph parsing, title clean-up.
 - One-time code extraction from notification text.
 - URL helpers and device reachability.
+- Link-preview safety: private and loopback addresses (including the IPv6 forms browsers normalise to) are never fetched.
+- The outbox: what counts as worth retrying, queueing only the targets that failed for a temporary reason, keeping the same push guid across retries so Pushbullet doesn't create a push twice, and setting aside targets that failed for good.
+- Download and upload limits: a size cap while a body streams in, giving up on a body that stalls, and an upload time limit that grows with the file.
+- Sign-in: a dormant-account 401 keeps you signed in, other 401s don't.
+- Keyboard navigation in radio groups (arrow keys, right-to-left aware).
 - **End-to-end encryption**, checked against an independent implementation with Node's `crypto`: key derivation, decrypting what other Pushbullet clients encrypt, encrypting so they can decrypt, rejecting a wrong password.
 
 ## Live API check (`npm run test:api`)

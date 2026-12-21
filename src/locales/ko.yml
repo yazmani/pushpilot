@@ -454,6 +454,7 @@ bg:
   opened: 새 탭에서 열었어요
   done: 완료
   partial: $2개 중 $1개 기기로 보냈어요. $3
+  willRetry: '자동으로 다시 보낼게요: $1.'
   yourOtherDevices: 내 다른 기기
   sendFailed: 보낼 수 없어요
   nothingTitle: 푸시할 항목이 없어요
@@ -527,6 +528,7 @@ dash:
   smsSubtitle: '컴퓨터에서 문자 보내기'
   viewGrid: '그리드'
   viewList: '목록'
+  viewAs: '파일 보기 방식'
   colName: '이름'
   colFrom: '보낸 곳'
   colType: '유형'

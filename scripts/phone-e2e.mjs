@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { activeDeviceIdens, removeTestDevice } from './test-device.mjs';
 const ADB = process.env.ADB || 'adb';
 const adb = (...a) => execFileSync(ADB, a, { encoding: 'utf8' }).trim();
 const ext = fileURLToPath(new URL('../dist/chrome-mv3', import.meta.url));
@@ -15,6 +16,7 @@ const T = process.env.ACCESS_TOKEN;
 const EMU = process.env.PHONE;
 if (!T || !EMU) throw new Error('Set ACCESS_TOKEN in .env and PHONE to the phone’s Pushbullet device iden.');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const devicesBefore = await activeDeviceIdens(T);
 const browser = await puppeteer.launch({
   headless: true,
   pipe: true,
@@ -102,7 +104,7 @@ try {
     throw new Error('still on the phone');
   });
 } finally {
-  if (self) await fetch(`https://api.pushbullet.com/v2/devices/${self}`, { method: 'DELETE', headers: { 'Access-Token': T } });
+  await removeTestDevice(T, self, devicesBefore).catch((err) => console.log(`     could not remove test device: ${err.message}`));
   await browser.close();
 }
 console.log(failures ? `\n${failures} step(s) failed` : '\nAll steps passed');
