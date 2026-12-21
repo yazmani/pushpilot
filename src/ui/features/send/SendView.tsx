@@ -120,12 +120,13 @@ export function SendView({
     };
   }, [mode, settings.prefillCurrentPage, loadPage]);
 
+  const uploadLimit = me?.max_upload_size ?? 25 * 1024 * 1024;
+
   const addFiles = (list: FileList | File[]) => {
     const next = Array.from(list).map((file) => ({ id: crypto.randomUUID(), file, progress: 0 }));
     if (!next.length) return;
-    const limit = me?.max_upload_size ?? 25 * 1024 * 1024;
-    const tooBig = next.find((a) => a.file.size > limit);
-    if (tooBig) return notify(i18n.t('send.tooBig', [tooBig.file.name, formatBytes(limit)]), 'error');
+    const tooBig = next.find((a) => a.file.size > uploadLimit);
+    if (tooBig) return notify(i18n.t('send.tooBig', [tooBig.file.name, formatBytes(uploadLimit)]), 'error');
     edited.current = true;
     setFiles((f) => [...f, ...next]);
     setKind('file');
@@ -200,9 +201,12 @@ export function SendView({
 
   const sendImageFile = async () => {
     if (!page?.tabId) return;
-    const file = await grabImage(page.tabId, page.url);
-    if (file) addFiles([file]);
-    else notify(i18n.t('send.imageUnreadable'), 'error');
+    const got = await grabImage(page.tabId, page.url, uploadLimit);
+    if (!got) notify(i18n.t('send.imageUnreadable'), 'error');
+    else if ('tooBig' in got) {
+      const name = decodeURIComponent(new URL(page.url).pathname.split('/').pop() || '') || i18n.t('kind.image');
+      notify(i18n.t('send.tooBig', [name, formatBytes(uploadLimit)]), 'error');
+    } else addFiles([got.file]);
   };
 
   const send = async () => {
