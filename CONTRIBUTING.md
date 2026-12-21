@@ -22,6 +22,7 @@ npm run dev
 
 ```bash
 npm run compile   # type-check
+npm run lint      # React's rules of hooks
 npm test          # unit tests
 npm run format    # Prettier
 npm run build
