@@ -11,12 +11,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { activeDeviceIdens, removeTestDevice } from './test-device.mjs';
 
 const token = process.env.ACCESS_TOKEN;
 if (!token) throw new Error('Set ACCESS_TOKEN in .env first.');
 const extPath = fileURLToPath(new URL('../dist/chrome-mv3', import.meta.url));
 const shots = fileURLToPath(new URL('../e2e-shots/', import.meta.url));
 await mkdir(shots, { recursive: true });
+
+const devicesBefore = await activeDeviceIdens(token);
 
 const browser = await puppeteer.launch({
   headless: !process.argv.includes('--headful'),
@@ -419,15 +422,13 @@ try {
     await options.screenshot({ path: `${shots}options-${section}.png` });
   }
 } finally {
-  // Each run's fresh profile registers its own device; remove it again.
+  // Each run's fresh profile registers its own device; remove it again,
+  // unless it was already there (an abandoned twin this run took over).
   try {
     const pages = await browser.pages();
     const ext = pages.find((p) => p.url().startsWith('chrome-extension://'));
     const iden = ext && (await ext.evaluate(() => chrome.storage.local.get('selfDeviceIden').then((r) => r.selfDeviceIden)));
-    if (iden) {
-      await fetch(`https://api.pushbullet.com/v2/devices/${iden}`, { method: 'DELETE', headers: { 'Access-Token': token } });
-      console.log(`     removed test device ${iden}`);
-    }
+    await removeTestDevice(token, iden, devicesBefore);
   } catch (err) {
     console.log(`     could not remove test device: ${err?.message}`);
   }
