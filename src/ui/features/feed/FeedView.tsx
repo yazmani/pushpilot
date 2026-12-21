@@ -155,6 +155,32 @@ export function FeedView() {
     setScrollTo(null);
   }, [scrollTo, limit]);
 
+  // Stable identities so memoised FeedItems don't re-render on every parent
+  // render. Declared before the early return below: opening a conversation
+  // must not change how many hooks run.
+  const onPerson = useCallback((email: string) => setFilter({ kind: 'person', email }), []);
+  const toggle = useCallback(
+    (iden: string) =>
+      setSelected((s) => {
+        const next = new Set(s ?? []);
+        if (next.has(iden)) next.delete(iden);
+        else next.add(iden);
+        return next;
+      }),
+    [],
+  );
+  const openPicker = useCallback(
+    (day: number) => {
+      setPicking(day);
+      if (!moreOnServer || loadingAll) return;
+      setLoadingAll(true);
+      void call('pushes.all')
+        .catch(() => undefined)
+        .finally(() => setLoadingAll(false));
+    },
+    [moreOnServer, loadingAll],
+  );
+
   if (filter.kind === 'person') {
     return (
       <Conversation
@@ -172,17 +198,6 @@ export function FeedView() {
     setSearching(false);
   };
 
-  const openPicker = useCallback(
-    (day: number) => {
-      setPicking(day);
-      if (!moreOnServer || loadingAll) return;
-      setLoadingAll(true);
-      void call('pushes.all')
-        .catch(() => undefined)
-        .finally(() => setLoadingAll(false));
-    },
-    [moreOnServer, loadingAll],
-  );
   const jump = ({ year, month }: Month) => {
     setPicking(null);
     // The newest push of that month; render down to it, then scroll there.
@@ -202,18 +217,6 @@ export function FeedView() {
   const canJump = moreOnServer || (visible.length > 1 && monthKey(visible[0]!.created) !== monthKey(visible.at(-1)!.created));
 
   const shown = visible.slice(0, limit);
-  // Stable identities so memoised FeedItems don't re-render on every parent render.
-  const onPerson = useCallback((email: string) => setFilter({ kind: 'person', email }), []);
-  const toggle = useCallback(
-    (iden: string) =>
-      setSelected((s) => {
-        const next = new Set(s ?? []);
-        if (next.has(iden)) next.delete(iden);
-        else next.add(iden);
-        return next;
-      }),
-    [],
-  );
   const allSelected = !!selected && shown.length > 0 && shown.every((p) => selected.has(p.iden));
   const bulk = async (method: 'push.dismissMany' | 'push.deleteMany', done: string) => {
     if (!selected?.size) return;
