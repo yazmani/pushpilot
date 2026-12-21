@@ -98,6 +98,10 @@ export function SmsView({
     void refresh();
   }, [refresh]);
 
+  // Above the early return below: hooks must run on every render.
+  const deviceThreads = device ? smsThreads[device] : undefined;
+  const contacts = useMemo(() => contactList(deviceThreads ?? []), [deviceThreads]);
+
   if (!phones.length) {
     return (
       <Empty icon={<MessageSquareText size={24} />} title={i18n.t('sms.noPhoneTitle')}>
@@ -108,7 +112,6 @@ export function SmsView({
 
   const phone = phones.find((p) => p.iden === device);
   const threads = (device && smsThreads[device]) || [];
-  const contacts = useMemo(() => contactList(threads), [threads]);
   const thread = threads.find((t) => t.id === threadId);
 
   const detail =
