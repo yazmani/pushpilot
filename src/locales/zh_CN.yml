@@ -101,6 +101,10 @@ whatsNew:
   title: Pushpilot $1 新功能
   seeAll: 查看所有更新
   label: 新功能
+  v1_8:
+    photos: '将照片粘贴到短信中，或用照片按钮选择，即可作为彩信发送。'
+    contacts: '写新短信时，收件人栏会按姓名推荐手机里的联系人。'
+    sending: '发送更可靠：网速慢时大文件也能送达，重试的推送绝不会发送两次。'
   v1_7:
     me: '用 pushbullet.com 账号登录，你的推送会重新显示在 Pushbullet 应用的 Me 中。'
     devices: '在 设置 › 设备 中移除旧设备。重新安装不再产生重复设备。'

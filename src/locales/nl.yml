@@ -100,6 +100,10 @@ whatsNew:
   title: Nieuw in Pushpilot $1
   seeAll: Alle wijzigingen bekijken
   label: Wat is er nieuw
+  v1_8:
+    photos: 'Plak een foto in een sms, of kies er een met de fotoknop, om hem als mms te versturen.'
+    contacts: 'Bij een nieuwe sms stelt het veld Aan de contacten van je telefoon op naam voor.'
+    sending: 'Betrouwbaarder versturen: grote bestanden komen ook over een trage verbinding aan, en een opnieuw geprobeerde push gaat nooit twee keer.'
   v1_7:
     me: 'Log in met je pushbullet.com-account en je pushes staan in de Pushbullet-apps weer onder Me.'
     devices: 'Verwijder oude apparaten via Instellingen › Apparaten. Opnieuw installeren voegt geen dubbel apparaat meer toe.'

@@ -99,6 +99,10 @@ whatsNew:
   title: Pushpilot $1 sürümündeki yenilikler
   seeAll: Tüm değişiklikleri gör
   label: Yenilikler
+  v1_8:
+    photos: 'Bir fotoğrafı SMS’e yapıştırın ya da fotoğraf düğmesiyle seçin; MMS olarak gönderilsin.'
+    contacts: 'Yeni bir SMS’te Kime alanı telefonunuzdaki kişileri adlarıyla önerir.'
+    sending: 'Daha sağlam gönderim: büyük dosyalar yavaş bağlantıda da ulaşır, yeniden denenen bir gönderim asla iki kez gitmez.'
   v1_7:
     me: 'pushbullet.com hesabınla giriş yap, push’ların Pushbullet uygulamalarında yeniden Me altında görünsün.'
     devices: 'Eski cihazları Ayarlar › Cihazlar’dan kaldır. Yeniden yüklemek artık kopya cihaz eklemiyor.'
