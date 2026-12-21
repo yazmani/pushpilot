@@ -24,13 +24,13 @@ Signing out removes your account data from the extension. Uninstalling Pushpilot
 
 ## What Pushpilot sends, and to whom
 
-| Data | Sent to | Why |
-| --- | --- | --- |
-| Pushes you create (links, notes, files, the current page's title and address when you send it) | Pushbullet | To deliver them to your devices and friends |
-| Notification dismissals, replies and texts you send | Pushbullet | To act on your phone |
-| Your access token | Pushbullet | To authenticate API requests |
-| Requests for a link's page header | The website the link points to | Only if you turn on **Show previews for links** |
-| Video and repository identifiers | YouTube (thumbnails, oEmbed titles) and GitHub (link cards) | To show previews of those links |
+| Data                                                                                           | Sent to                                                     | Why                                             |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| Pushes you create (links, notes, files, the current page's title and address when you send it) | Pushbullet                                                  | To deliver them to your devices and friends     |
+| Notification dismissals, replies and texts you send                                            | Pushbullet                                                  | To act on your phone                            |
+| Your access token                                                                              | Pushbullet                                                  | To authenticate API requests                    |
+| Requests for a link's page header                                                              | The website the link points to                              | Only if you turn on **Show previews for links** |
+| Video and repository identifiers                                                               | YouTube (thumbnails, oEmbed titles) and GitHub (link cards) | To show previews of those links                 |
 
 Pushbullet's handling of your data is covered by [Pushbullet's privacy policy](https://www.pushbullet.com/privacy).
 

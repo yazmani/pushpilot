@@ -77,7 +77,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
   - Feed: a compact list beside the selected push in full (large picture or link preview, the whole note, video and audio players, file details) with Open, Copy, Mark as done and Delete; ↑/↓ or j/k move through it.
   - Phone: notifications as cards, filtered by app.
   - SMS: the conversation list beside the open conversation.
-  In a narrow window it keeps the popup's layout.
+    In a narrow window it keeps the popup's layout.
 
 ### Fixed
 
