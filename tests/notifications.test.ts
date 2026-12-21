@@ -17,6 +17,33 @@ function streamResponse(chunks: Uint8Array[], headers: Record<string, string> = 
 }
 
 describe('readBytesWithLimit', () => {
+  it('abandons a body that stops arriving for idleMs', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1])); // then nothing more ever arrives
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    await expect(readBytesWithLimit(new Response(body), 10, { idleMs: 20 })).rejects.toMatchObject({ name: 'TimeoutError' });
+    expect(cancelled).toBe(true);
+  });
+
+  it('lets a slow body through as long as every chunk arrives within idleMs', async () => {
+    let i = 0;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        await new Promise((r) => setTimeout(r, 10));
+        if (i < 5) controller.enqueue(new Uint8Array([i++]));
+        else controller.close();
+      },
+    });
+    const out = await readBytesWithLimit(new Response(body), 10, { idleMs: 30 });
+    expect([...out!]).toEqual([0, 1, 2, 3, 4]);
+  });
+
   it('concatenates streamed chunks within the cap', async () => {
     const { res, wasCancelled } = streamResponse([new Uint8Array([1, 2]), new Uint8Array([3, 4, 5])]);
     const out = await readBytesWithLimit(res, 5);

@@ -14,6 +14,17 @@ function clock(ms: number) {
   return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+/** How long an upload may go without sending anything before it's abandoned. */
+const UPLOAD_STALL_MS = 60_000;
+
+/**
+ * Time allowed for an upload whose progress can't be watched: a minute, plus
+ * enough for a slow (~400 kbps) link, so a 25 MB file gets about 10 minutes.
+ */
+export function uploadTimeoutMs(bytes: number): number {
+  return 60_000 + Math.ceil(bytes / 50);
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -177,20 +188,38 @@ export class Pushbullet {
     await new Promise<void>((resolve, reject) => {
       // XHR (when present) for progress events; the service worker falls back to fetch.
       if (typeof XMLHttpRequest === 'undefined') {
-        fetch(ticket.upload_url, { method: 'POST', body: form, signal: AbortSignal.timeout(120_000) }).then(
+        // No progress to watch here, so the limit grows with the file instead.
+        fetch(ticket.upload_url, { method: 'POST', body: form, signal: AbortSignal.timeout(uploadTimeoutMs(file.size)) }).then(
           (r) => (r.ok ? resolve() : reject(new ApiError(r.status, i18n.t('bg.uploadFailed')))),
           reject,
         );
         return;
       }
+      // A slow upload that keeps moving is fine; one that stops sending (or
+      // waits on the server's answer) for UPLOAD_STALL_MS is abandoned.
       const xhr = new XMLHttpRequest();
-      xhr.timeout = 120_000;
+      let stalled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const watch = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          stalled = true;
+          xhr.abort();
+        }, UPLOAD_STALL_MS);
+      };
       xhr.open('POST', ticket.upload_url);
-      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+      xhr.upload.onprogress = (e) => {
+        watch();
+        if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+      };
+      xhr.upload.onload = watch;
+      xhr.onloadend = () => clearTimeout(timer);
       xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, i18n.t('bg.uploadFailed'))));
       xhr.onerror = () => reject(new Error(i18n.t('bg.uploadOffline')));
-      xhr.ontimeout = () => reject(new DOMException(i18n.t('bg.uploadFailed'), 'TimeoutError'));
+      xhr.onabort = () =>
+        reject(stalled ? new DOMException(i18n.t('bg.uploadFailed'), 'TimeoutError') : new Error(i18n.t('bg.uploadFailed')));
       xhr.send(form);
+      watch();
     });
     return { file_name: ticket.file_name, file_type: ticket.file_type, file_url: ticket.file_url };
   }

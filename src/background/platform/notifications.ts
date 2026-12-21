@@ -94,14 +94,22 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/** Reads a response body while enforcing a byte cap as chunks arrive. */
-export async function readBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array | undefined> {
+/**
+ * Reads a response body while enforcing a byte cap as chunks arrive. With
+ * `idleMs`, a body that stops arriving for that long is abandoned with a
+ * TimeoutError, however long the whole download takes.
+ */
+export async function readBytesWithLimit(
+  res: Response,
+  maxBytes: number,
+  { idleMs }: { idleMs?: number } = {},
+): Promise<Uint8Array | undefined> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   const reader = res.body?.getReader();
   if (reader) {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await (idleMs ? readWithin(reader, idleMs) : reader.read());
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
@@ -122,6 +130,24 @@ export async function readBytesWithLimit(res: Response, maxBytes: number): Promi
     at += c.byteLength;
   }
   return out;
+}
+
+/** One read, cancelling the stream if nothing arrives within `ms`. */
+async function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // Reject before cancelling: cancel() settles the pending read as done,
+      // which would otherwise win the race and look like a complete body.
+      reject(new DOMException('The download stalled', 'TimeoutError'));
+      void reader.cancel().catch(() => undefined);
+    }, ms);
+  });
+  try {
+    return await Promise.race([reader.read(), stalled]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const dataUrlCache = new Map<string, string>();
