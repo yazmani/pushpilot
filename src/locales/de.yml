@@ -453,6 +453,7 @@ bg:
   opened: In einem neuen Tab geöffnet
   done: Erledigt
   partial: An $1 von $2 gesendet. $3
+  willRetry: 'Wird automatisch erneut versucht: $1.'
   yourOtherDevices: deine anderen Geräte
   sendFailed: Senden fehlgeschlagen
   nothingTitle: Nichts zu pushen

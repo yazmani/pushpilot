@@ -452,6 +452,7 @@ bg:
   opened: Otwarto w nowej karcie
   done: Gotowe
   partial: 'Wysłano: $1 z $2. $3'
+  willRetry: 'Ponowna próba nastąpi automatycznie: $1.'
   yourOtherDevices: twoje inne urządzenia
   sendFailed: Nie udało się wysłać
   nothingTitle: Nie ma czego wysłać

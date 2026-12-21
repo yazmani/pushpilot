@@ -454,6 +454,7 @@ bg:
   opened: Ouvert dans un nouvel onglet
   done: Terminé
   partial: Envoyé à $1 sur $2. $3
+  willRetry: 'Nouvel essai automatique : $1.'
   yourOtherDevices: vos autres appareils
   sendFailed: Échec de l’envoi
   nothingTitle: Rien à envoyer

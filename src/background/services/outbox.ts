@@ -2,7 +2,8 @@ import type { OutgoingPush } from '@/core/messaging/rpc';
 import { ApiError } from '@/core/pushbullet/client';
 import * as store from '@/core/storage/store';
 import { uid } from '@/core/utils/format';
-import { partialError, sendPush, type SendFailure } from '@/background/services/send';
+import { describeTargets, partialError, sendPush, type SendFailure } from '@/background/services/send';
+import { i18n } from '#i18n';
 
 /**
  * Pushes that couldn't go out because the connection dropped (or Pushbullet
@@ -13,6 +14,8 @@ export interface OutboxItem {
   id: string;
   push: OutgoingPush;
   targets: string[];
+  /** Guid per target from the first attempt, reused on every retry (older items have none). */
+  guids?: Record<string, string>;
   created: number;
   /** Set when a retry failed for a reason waiting won't fix. */
   error?: string;
@@ -35,18 +38,27 @@ export function splitFailures(failures: SendFailure[]): { transient: SendFailure
   return { transient, permanent };
 }
 
-async function queue(push: OutgoingPush, targets: string[]) {
-  await store.update('outbox', (all) => [...all, { id: uid(), push, targets, created: Date.now() / 1000 }]);
+function guidsOf(failures: SendFailure[]): Record<string, string> {
+  return Object.fromEntries(failures.map((f) => [f.target, f.guid]));
 }
 
-function firstErrorMessage(f: SendFailure): string {
-  return f.error instanceof Error ? f.error.message : String(f.error);
+function targetsOf(failures: SendFailure[]): string[] {
+  return failures.map((f) => f.target);
+}
+
+async function queue(push: OutgoingPush, targets: string[], guids: Record<string, string> = {}) {
+  const all = Object.fromEntries(targets.map((t) => [t, guids[t] ?? uid()]));
+  await store.update('outbox', (items) => [...items, { id: uid(), push, targets, guids: all, created: Date.now() / 1000 }]);
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /**
  * Sends now, queueing only the targets that failed for a temporary reason.
  * A permanent failure on any target still throws (so the caller can report
- * it), while any transient failure on another target is still queued first.
+ * it); the message then also names the targets that were queued.
  */
 export async function sendOrQueue(push: OutgoingPush, targets: string[]): Promise<{ queued: boolean }> {
   let outcome;
@@ -60,16 +72,14 @@ export async function sendOrQueue(push: OutgoingPush, targets: string[]): Promis
   }
   if (!outcome.failed.length) return { queued: false };
   const { transient, permanent } = splitFailures(outcome.failed);
-  if (transient.length)
-    await queue(
-      push,
-      transient.map((f) => f.target),
-    );
+  if (transient.length) await queue(push, targetsOf(transient), guidsOf(transient));
   if (permanent.length) {
     // All failed permanently: surface the first reason. Some went out: say so.
-    throw outcome.sent.length
-      ? partialError(outcome.sent.length, outcome.sent.length + outcome.failed.length, permanent[0]!.error)
-      : new Error(firstErrorMessage(permanent[0]!));
+    const failure = outcome.sent.length
+      ? partialError(outcome.sent.length, outcome.sent.length + outcome.failed.length, permanent[0]!.error).message
+      : errorMessage(permanent[0]!.error);
+    const retrying = transient.length ? ` ${i18n.t('bg.willRetry', [await describeTargets(targetsOf(transient))])}` : '';
+    throw new Error(failure + retrying);
   }
   return { queued: true };
 }
@@ -81,12 +91,19 @@ export function flushOutbox(): Promise<void> {
   flushing ??= (async () => {
     for (const item of await store.get('outbox')) {
       if (item.error) continue;
+      // Items queued before guids existed get theirs now, before the first retry.
+      let guids = item.guids;
+      if (!guids) {
+        guids = Object.fromEntries(item.targets.map((t) => [t, uid()]));
+        const fixed = guids;
+        await store.update('outbox', (all) => all.map((x) => (x.id === item.id ? { ...x, guids: fixed } : x)));
+      }
       let outcome;
       try {
-        outcome = await sendPush(item.push, item.targets);
+        outcome = await sendPush(item.push, item.targets, guids);
       } catch (err) {
         if (isTransient(err)) break; // still offline: try again on the next trigger
-        const error = err instanceof Error ? err.message : String(err);
+        const error = errorMessage(err);
         await store.update('outbox', (all) => all.map((x) => (x.id === item.id ? { ...x, error } : x)));
         continue;
       }
@@ -96,17 +113,34 @@ export function flushOutbox(): Promise<void> {
       }
       // Targets that went out on this attempt drop out of the item; only the
       // failures stay, so a retry never sends a duplicate to a device.
-      const remaining = outcome.failed.map((f) => f.target);
       const { transient, permanent } = splitFailures(outcome.failed);
-      if (permanent.length) {
+      if (!transient.length) {
         await store.update('outbox', (all) =>
-          all.map((x) => (x.id === item.id ? { ...x, targets: remaining, error: firstErrorMessage(permanent[0]!) } : x)),
+          all.map((x) =>
+            x.id === item.id
+              ? { ...x, targets: targetsOf(permanent), guids: guidsOf(permanent), error: errorMessage(permanent[0]!.error) }
+              : x,
+          ),
         );
         continue;
       }
-      if (transient.length && remaining.length < item.targets.length) {
-        await store.update('outbox', (all) => all.map((x) => (x.id === item.id ? { ...x, targets: remaining } : x)));
-      }
+      // The temporary failures keep this item (and its place in line) so they
+      // are retried automatically; permanent ones move to their own item that
+      // waits for the user to retry or cancel.
+      const parked: OutboxItem | undefined = permanent.length
+        ? {
+            id: uid(),
+            push: item.push,
+            targets: targetsOf(permanent),
+            guids: guidsOf(permanent),
+            created: item.created,
+            error: errorMessage(permanent[0]!.error),
+          }
+        : undefined;
+      await store.update('outbox', (all) => [
+        ...all.map((x) => (x.id === item.id ? { ...x, targets: targetsOf(transient), guids: guidsOf(transient) } : x)),
+        ...(parked ? [parked] : []),
+      ]);
       break; // still temporary: try again on the next trigger
     }
   })().finally(() => {

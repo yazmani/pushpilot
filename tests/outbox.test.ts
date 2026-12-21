@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/core/pushbullet/client';
 import type { OutgoingPush } from '@/core/messaging/rpc';
 
-const mem: { outbox: Array<{ id: string; push: OutgoingPush; targets: string[]; created: number; error?: string }> } = {
+const mem: {
+  outbox: Array<{
+    id: string;
+    push: OutgoingPush;
+    targets: string[];
+    guids?: Record<string, string>;
+    created: number;
+    error?: string;
+  }>;
+} = {
   outbox: [],
 };
 const sendPushMock = vi.fn();
@@ -14,8 +23,13 @@ vi.mock('@/core/storage/store', () => ({
   }),
 }));
 
+vi.mock('#i18n', () => ({
+  i18n: { t: (key: string, subs: string[] = []) => [key, ...subs].join(' ') },
+}));
+
 vi.mock('@/background/services/send', () => ({
   sendPush: sendPushMock,
+  describeTargets: async (targets: string[]) => targets.join(', '),
   partialError: (sent: number, total: number, err: unknown) =>
     new Error(`Sent ${sent} of ${total}: ${err instanceof Error ? err.message : String(err)}`),
 }));
@@ -50,9 +64,9 @@ describe('isTransient', () => {
 describe('splitFailures', () => {
   it('keeps only the transient targets for queueing', () => {
     const { transient, permanent } = splitFailures([
-      { target: 'device:a', error: new ApiError(503, 'down') },
-      { target: 'device:b', error: new ApiError(400, 'bad') },
-      { target: 'all', error: new TypeError('Failed to fetch') },
+      { target: 'device:a', guid: 'g-a', error: new ApiError(503, 'down') },
+      { target: 'device:b', guid: 'g-b', error: new ApiError(400, 'bad') },
+      { target: 'all', guid: 'g-all', error: new TypeError('Failed to fetch') },
     ]);
     expect(transient.map((f) => f.target)).toEqual(['device:a', 'all']);
     expect(permanent.map((f) => f.target)).toEqual(['device:b']);
@@ -134,5 +148,76 @@ describe('flushOutbox', () => {
     await flushOutbox();
     expect(mem.outbox).toHaveLength(1);
     expect(mem.outbox[0]).toMatchObject({ id: '1', targets: ['device:b'], error: 'invalid device' });
+  });
+
+  it('keeps temporary failures queued and parks permanent ones in their own item', async () => {
+    mem.outbox = [
+      { id: '1', push: note, targets: ['device:a', 'device:b'], guids: { 'device:a': 'g-a', 'device:b': 'g-b' }, created: 1 },
+    ];
+    sendPushMock.mockResolvedValueOnce({
+      sent: [],
+      failed: [
+        { target: 'device:a', guid: 'g-a', error: new ApiError(503, 'down') },
+        { target: 'device:b', guid: 'g-b', error: new ApiError(400, 'invalid device') },
+      ],
+    });
+    await flushOutbox();
+    expect(mem.outbox).toHaveLength(2);
+    expect(mem.outbox[0]).toEqual({ id: '1', push: note, targets: ['device:a'], guids: { 'device:a': 'g-a' }, created: 1 });
+    expect(mem.outbox[1]).toMatchObject({ targets: ['device:b'], guids: { 'device:b': 'g-b' }, error: 'invalid device' });
+    expect(mem.outbox[1]!.id).not.toBe('1');
+  });
+
+  it('retries with the guids from the first attempt', async () => {
+    mem.outbox = [{ id: '1', push: note, targets: ['device:a'], guids: { 'device:a': 'g-a' }, created: 1 }];
+    sendPushMock.mockResolvedValue({ sent: ['device:a'], failed: [] });
+    await flushOutbox();
+    expect(sendPushMock).toHaveBeenCalledWith(note, ['device:a'], { 'device:a': 'g-a' });
+  });
+
+  it('gives older items without guids stable ones before retrying', async () => {
+    mem.outbox = [{ id: '1', push: note, targets: ['device:a'], created: 1 }];
+    // Like the real sendPush, report failures with the guid each target was sent with.
+    sendPushMock.mockImplementation(async (_push: OutgoingPush, targets: string[], guids: Record<string, string>) => ({
+      sent: [],
+      failed: targets.map((target) => ({ target, guid: guids[target], error: new TypeError('Failed to fetch') })),
+    }));
+    await flushOutbox();
+    const first = mem.outbox[0]!.guids!['device:a'];
+    expect(first).toEqual(expect.any(String));
+    expect(sendPushMock).toHaveBeenLastCalledWith(note, ['device:a'], { 'device:a': first });
+    await flushOutbox();
+    expect(sendPushMock).toHaveBeenLastCalledWith(note, ['device:a'], { 'device:a': first });
+  });
+});
+
+describe('sendOrQueue guids and messages', () => {
+  it('queues temporary failures with the guids they were sent with', async () => {
+    sendPushMock.mockResolvedValue({
+      sent: [],
+      failed: [{ target: 'device:a', guid: 'g-a', error: new DOMException('slow', 'TimeoutError') }],
+    });
+    await expect(sendOrQueue(note, ['device:a'])).resolves.toEqual({ queued: true });
+    expect(mem.outbox[0]!.guids).toEqual({ 'device:a': 'g-a' });
+  });
+
+  it('says which targets will be retried when another one fails for good', async () => {
+    sendPushMock.mockResolvedValue({
+      sent: [],
+      failed: [
+        { target: 'device:a', guid: 'g-a', error: new ApiError(503, 'down') },
+        { target: 'device:b', guid: 'g-b', error: new ApiError(400, 'bad') },
+      ],
+    });
+    await expect(sendOrQueue(note, ['device:a', 'device:b'])).rejects.toThrow('bad bg.willRetry device:a');
+    expect(mem.outbox[0]!.targets).toEqual(['device:a']);
+  });
+
+  it('does not mention retrying when nothing was queued', async () => {
+    sendPushMock.mockResolvedValue({
+      sent: [],
+      failed: [{ target: 'device:b', guid: 'g-b', error: new ApiError(400, 'bad') }],
+    });
+    await expect(sendOrQueue(note, ['device:b'])).rejects.toThrow(/^bad$/);
   });
 });

@@ -454,6 +454,7 @@ bg:
   opened: فُتح في علامة تبويب جديدة
   done: تم
   partial: تم الإرسال إلى $1 من أصل $2. $3
+  willRetry: 'ستُعاد المحاولة تلقائيًا: $1.'
   yourOtherDevices: أجهزتك الأخرى
   sendFailed: تعذّر الإرسال
   nothingTitle: لا يوجد ما يُرسل

@@ -453,6 +453,7 @@ bg:
   opened: Aperto in una nuova scheda
   done: Fatto
   partial: Inviato a $1 su $2. $3
+  willRetry: 'Verrà ritentato automaticamente: $1.'
   yourOtherDevices: tutti gli altri tuoi dispositivi
   sendFailed: Invio non riuscito
   nothingTitle: Niente da inviare

@@ -454,6 +454,7 @@ bg:
   opened: 新しいタブで開きました
   done: 完了
   partial: $2 台中 $1 台に送信しました。$3
+  willRetry: 自動で再送します：$1。
   yourOtherDevices: 他のデバイス
   sendFailed: 送信できませんでした
   nothingTitle: プッシュするものがありません

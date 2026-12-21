@@ -452,6 +452,7 @@ bg:
   opened: Yeni sekmede açıldı
   done: Tamamlandı
   partial: 'Gönderildi: $1/$2. $3'
+  willRetry: 'Otomatik olarak yeniden denenecek: $1.'
   yourOtherDevices: diğer cihazların
   sendFailed: Gönderilemedi
   nothingTitle: Gönderilecek bir şey yok

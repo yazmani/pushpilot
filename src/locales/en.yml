@@ -454,6 +454,7 @@ bg:
   opened: Opened in a new tab
   done: Done
   partial: Sent to $1 of $2. $3
+  willRetry: 'Will retry on its own: $1.'
   yourOtherDevices: your other devices
   sendFailed: Couldn’t send
   nothingTitle: Nothing to push

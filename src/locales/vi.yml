@@ -454,6 +454,7 @@ bg:
   opened: Đã mở trong tab mới
   done: Xong
   partial: Đã gửi tới $1 trên $2. $3
+  willRetry: 'Sẽ tự động thử lại: $1.'
   yourOtherDevices: các thiết bị khác của bạn
   sendFailed: Không gửi được
   nothingTitle: Không có gì để gửi

@@ -454,6 +454,7 @@ bg:
   opened: Dibuka di tab baru
   done: Selesai
   partial: Terkirim ke $1 dari $2. $3
+  willRetry: 'Akan dicoba lagi otomatis: $1.'
   yourOtherDevices: perangkat Anda yang lain
   sendFailed: Tidak dapat mengirim
   nothingTitle: Tidak ada yang bisa dikirim

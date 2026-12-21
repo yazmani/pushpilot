@@ -454,6 +454,7 @@ bg:
   opened: 已在新分頁中開啟
   done: 完成
   partial: 已傳送到 $2 台中的 $1 台。$3
+  willRetry: 將自動重試：$1。
   yourOtherDevices: 你的其他裝置
   sendFailed: 無法傳送
   nothingTitle: 沒有可推送的內容

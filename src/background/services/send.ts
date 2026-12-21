@@ -1,7 +1,7 @@
 import type { OutgoingPush } from '@/core/messaging/rpc';
 import { parseTarget } from '@/core/messaging/rpc';
 import * as store from '@/core/storage/store';
-import { deviceName, looksLikeUrl, normalizeUrl, personName } from '@/core/utils/format';
+import { deviceName, looksLikeUrl, normalizeUrl, personName, uid } from '@/core/utils/format';
 import { readBytesWithLimit, show } from '@/background/platform/notifications';
 import { readClipboard } from '@/background/platform/offscreen';
 import { rememberPush } from '@/background/services/pushes';
@@ -12,6 +12,8 @@ import { i18n } from '#i18n';
 
 export interface SendFailure {
   target: string;
+  /** The guid this attempt used; a retry reuses it so Pushbullet won't create the push twice. */
+  guid: string;
   error: unknown;
 }
 
@@ -24,8 +26,12 @@ export interface SendOutcome {
  * Creates one push per target (Pushbullet takes a single target per push).
  * Successful pushes are recorded; failures are reported per target instead of
  * thrown, so callers can queue only what didn't go out.
+ *
+ * Each push carries a guid. Pushbullet treats a repeated guid as the same push,
+ * so a retry after a timeout (where the first attempt may have gone through)
+ * passes the earlier guids back in rather than risk a duplicate.
  */
-export async function sendPush(push: OutgoingPush, targets: string[]): Promise<SendOutcome> {
+export async function sendPush(push: OutgoingPush, targets: string[], guids: Record<string, string> = {}): Promise<SendOutcome> {
   const pb = await requireClient();
   const self = await store.get('selfDeviceIden');
   const list = targets.length ? targets : ['all'];
@@ -33,10 +39,11 @@ export async function sendPush(push: OutgoingPush, targets: string[]): Promise<S
   if (self) base.source_device_iden = self;
   for (const key of Object.keys(base)) if (base[key] === undefined || base[key] === '') delete base[key];
 
+  const used = list.map((key) => guids[key] ?? uid());
   const results = await Promise.allSettled(
-    list.map((key) => {
+    list.map((key, i) => {
       const t = parseTarget(key);
-      const body = { ...base };
+      const body: Record<string, unknown> = { ...base, guid: used[i] };
       if (t.kind === 'device') body.device_iden = t.iden;
       if (t.kind === 'person') body.email = t.email;
       return guard(() => pb.createPush(body));
@@ -50,7 +57,7 @@ export async function sendPush(push: OutgoingPush, targets: string[]): Promise<S
       sent.push(list[i]!);
       await rememberPush(r.value);
     } else {
-      failed.push({ target: list[i]!, error: r.reason });
+      failed.push({ target: list[i]!, guid: used[i]!, error: r.reason });
     }
   }
   return { sent, failed };
@@ -62,7 +69,8 @@ export function partialError(sentCount: number, total: number, firstError: unkno
   return new Error(i18n.t('bg.partial', [String(sentCount), String(total), message]));
 }
 
-async function describeTargets(targets: string[]): Promise<string> {
+/** Device and people names for a list of targets, for messages. */
+export async function describeTargets(targets: string[]): Promise<string> {
   const { devices, chats, selfDeviceIden } = await store.getMany(['devices', 'chats', 'selfDeviceIden']);
   const names = targets.map((key) => {
     const t = parseTarget(key);
@@ -99,13 +107,19 @@ export async function sendQuietly(push: OutgoingPush, targets: string[], label: 
 }
 
 const MAX_IMAGE_BYTES = 25_000_000;
+/** How long the image server may take to answer, and then to send each next chunk. */
+const IMAGE_STALL_MS = 15_000;
 
 export async function sendImage(srcUrl: string, targets: string[], pageUrl?: string) {
   const pb = await requireClient();
   try {
-    const res = await fetch(srcUrl, { signal: AbortSignal.timeout(15_000) });
+    // The time limit covers the wait for an answer and any stall in the body,
+    // not the whole download: a large image on a slow link still gets through.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(new DOMException('No answer', 'TimeoutError')), IMAGE_STALL_MS);
+    const res = await fetch(srcUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
     if (!res.ok) throw new Error(String(res.status));
-    const bytes = await readBytesWithLimit(res, MAX_IMAGE_BYTES);
+    const bytes = await readBytesWithLimit(res, MAX_IMAGE_BYTES, { idleMs: IMAGE_STALL_MS });
     if (!bytes) throw new Error('Image too large');
     const blob = new Blob([bytes.buffer as ArrayBuffer], { type: res.headers.get('content-type') || 'image/png' });
     const name = decodeURIComponent(new URL(srcUrl).pathname.split('/').pop() || 'image').slice(0, 120) || 'image';
