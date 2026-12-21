@@ -100,6 +100,10 @@ whatsNew:
   title: Novità in Pushpilot $1
   seeAll: Vedi tutte le modifiche
   label: Novità
+  v1_8:
+    photos: 'Incolla una foto in un SMS, o sceglila con il pulsante foto, per inviarla come MMS.'
+    contacts: 'Per un nuovo SMS, il campo A suggerisce i contatti del telefono per nome.'
+    sending: 'Invii più affidabili: i file grandi arrivano anche con connessioni lente, e un invio ripetuto non parte mai due volte.'
   v1_7:
     me: 'Accedi con il tuo account pushbullet.com e i tuoi push tornano sotto Me nelle app Pushbullet.'
     devices: 'Rimuovi i vecchi dispositivi in Impostazioni › Dispositivi. Reinstallare non aggiunge più un doppione.'

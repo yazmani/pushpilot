@@ -100,6 +100,10 @@ whatsNew:
   title: Neu in Pushpilot $1
   seeAll: Alle Änderungen ansehen
   label: Neuigkeiten
+  v1_8:
+    photos: 'Füge ein Foto in eine SMS ein oder wähle eines über die Foto-Taste, um es als MMS zu senden.'
+    contacts: 'Bei einer neuen SMS schlägt das Feld „An“ die Kontakte deines Telefons mit Namen vor.'
+    sending: 'Zuverlässigeres Senden: große Dateien kommen auch bei langsamer Verbindung an, und ein erneut gesendeter Push geht nie doppelt raus.'
   v1_7:
     me: 'Melde dich mit deinem pushbullet.com-Konto an, dann stehen deine Pushes in den Pushbullet-Apps wieder unter Me.'
     devices: 'Alte Geräte entfernst du unter Einstellungen › Geräte. Eine Neuinstallation legt kein Duplikat mehr an.'

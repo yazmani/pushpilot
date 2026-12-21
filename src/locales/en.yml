@@ -101,6 +101,10 @@ whatsNew:
   title: New in Pushpilot $1
   seeAll: See all changes
   label: What’s new
+  v1_8:
+    photos: 'Paste a photo into a text, or pick one with the photo button, to send it as a picture message.'
+    contacts: 'New texts suggest your phone’s contacts by name as you type who it’s for.'
+    sending: 'Sending is sturdier: big files on slow connections go through, and a retried push is never sent twice.'
   v1_7:
     me: 'Sign in with your pushbullet.com account and your pushes show under Me in the Pushbullet apps again.'
     devices: 'Remove old devices in Settings › Devices. Reinstalling no longer adds a duplicate.'

@@ -101,6 +101,10 @@ whatsNew:
   title: Pushpilot $1 新功能
   seeAll: 查看所有變更
   label: 新功能
+  v1_8:
+    photos: '將相片貼到簡訊中，或用相片按鈕選取，即可以多媒體簡訊傳送。'
+    contacts: '寫新簡訊時，收件人欄會依姓名建議手機中的聯絡人。'
+    sending: '傳送更可靠：網路慢時大檔案也能送達，重試的推送絕不會傳送兩次。'
   v1_7:
     me: '用 pushbullet.com 帳號登入，你的推送會重新顯示在 Pushbullet 應用程式的 Me 中。'
     devices: '在 設定 › 裝置 中移除舊裝置。重新安裝不再產生重複裝置。'

@@ -2,12 +2,28 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-21
 
 ### Added
 
 - Send photos in texts: paste one into the SMS message box, or pick one with the photo button. Big photos are scaled down to fit a picture message (#32).
+- A new text's To field suggests your phone's contacts by name, plus the people you've texted, one entry per number however it's written (#33). The contact list stays in memory while the browser is open and is never written to disk.
 - Firefox users can rate Pushpilot on Firefox Add-ons from Settings and the rating prompt.
+
+### Changed
+
+- Big files on a slow connection no longer fail at a fixed time limit: an upload gives up only after a minute without progress, and grabbing an image from a page after 15 seconds without data.
+- "Send the image itself" says when an image is too big to upload, instead of that it couldn't be read.
+- Link previews are never fetched from local network names (`intranet`, `*.local`, `*.lan`, `*.home.arpa`) or carrier-grade NAT addresses such as Tailscale's.
+- Keyboard and screen readers: arrow keys move through every choice group, each group has a name, and the full-page composer keeps focus inside it until you close it.
+- Light theme: secondary text and accent colours have clearer contrast.
+
+### Fixed
+
+- A push whose request timed out is never sent twice when it's retried. When some devices fail for good and others only for now, the others keep retrying on their own, and the error says which ones will.
+- If Pushbullet marks your account inactive ("not used for over a month"), Pushpilot keeps you signed in and shows that message, instead of signing you out.
+- The paused-notifications bell and the rate-limit notice go away as soon as their time is up, without reopening Pushpilot.
+- A dropped connection that came back late could leave the realtime stream in a mixed state, or clear an unrelated error message.
 
 ## [1.7.0] - 2026-11-01
 
@@ -180,6 +196,7 @@ First public release.
 - Popup, side panel and pop-out window; light and dark themes; snooze; unread badge.
 - One-click sign-in through pushbullet.com, or an access token.
 
+[1.8.0]: https://github.com/yazmani/pushpilot/releases/tag/v1.8.0
 [1.7.0]: https://github.com/yazmani/pushpilot/releases/tag/v1.7.0
 [1.6.0]: https://github.com/yazmani/pushpilot/releases/tag/v1.6.0
 [1.5.1]: https://github.com/yazmani/pushpilot/releases/tag/v1.5.1
