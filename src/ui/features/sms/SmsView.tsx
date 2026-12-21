@@ -3,7 +3,7 @@ import { ArrowLeft, MessageSquareText, RefreshCw, SquarePen } from 'lucide-react
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
 import type { Device, SmsThread } from '@/core/pushbullet/types';
-import { deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
+import { type Contact, contactList, deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
 import {
   Avatar,
   Centered,
@@ -108,12 +108,14 @@ export function SmsView({
 
   const phone = phones.find((p) => p.iden === device);
   const threads = (device && smsThreads[device]) || [];
+  const contacts = useMemo(() => contactList(threads), [threads]);
   const thread = threads.find((t) => t.id === threadId);
 
   const detail =
     composing && device ? (
       <NewMessage
         device={device}
+        contacts={contacts}
         onBack={() => setComposing(false)}
         onSent={() => {
           setComposing(false);
@@ -239,7 +241,17 @@ function ThreadRow({ t, active, onOpen }: { t: SmsThread; active?: boolean; onOp
   );
 }
 
-function NewMessage({ device, onBack, onSent }: { device: string; onBack: () => void; onSent: () => void }) {
+function NewMessage({
+  device,
+  contacts,
+  onBack,
+  onSent,
+}: {
+  device: string;
+  contacts: Contact[];
+  onBack: () => void;
+  onSent: () => void;
+}) {
   const notify = useToast();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
@@ -274,8 +286,16 @@ function NewMessage({ device, onBack, onSent }: { device: string; onBack: () => 
           onChange={(e) => setTo(e.target.value)}
           placeholder={i18n.t('sms.toPlaceholder')}
           inputMode="tel"
+          list={contacts.length ? 'sms-contacts' : undefined}
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
         />
+        {contacts.length > 0 && (
+          <datalist id="sms-contacts">
+            {contacts.map((c) => (
+              <option key={c.address} value={c.address} label={c.name ? `${c.name} — ${c.address}` : c.address} />
+            ))}
+          </datalist>
+        )}
       </label>
       <div className="flex-1" />
       <MessageComposer value={text} onChange={setText} onSend={send} placeholder={i18n.t('sms.placeholder')} />

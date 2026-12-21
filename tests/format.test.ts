@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { extractCode, formatPhone, host, isReachable, looksLikeUrl, normalizeUrl } from '@/core/utils/format';
-import type { Device } from '@/core/pushbullet/types';
+import { contactList, extractCode, formatPhone, host, isReachable, looksLikeUrl, normalizeUrl } from '@/core/utils/format';
+import type { Device, SmsThread } from '@/core/pushbullet/types';
 
 describe('extractCode strict', () => {
   it('finds codes next to a code word', () => {
@@ -62,6 +62,31 @@ describe('isReachable', () => {
     expect(isReachable(device({}))).toBe(true);
     expect(isReachable(device({ pushable: false }))).toBe(false);
     expect(isReachable(device({ active: false }))).toBe(false);
+  });
+});
+
+describe('contactList', () => {
+  const thread = (recipients: SmsThread['recipients']): SmsThread => ({ id: 't', recipients });
+
+  it('dedupes by address and keeps the named version', () => {
+    const list = contactList([
+      thread([{ address: '+15550001' }, { address: '+15550002', name: 'Ada' }]),
+      thread([{ address: '+15550001', name: 'Grace' }]),
+    ]);
+    expect(list).toEqual([
+      { name: 'Ada', address: '+15550002' },
+      { name: 'Grace', address: '+15550001' },
+    ]);
+  });
+
+  it('returns an empty list with no threads', () => {
+    expect(contactList([])).toEqual([]);
+  });
+
+  it('skips empty or whitespace-only addresses', () => {
+    expect(contactList([thread([{ address: '' }, { address: '   ', name: 'Ghost' }, { address: '+15550001' }])])).toEqual([
+      { name: undefined, address: '+15550001' },
+    ]);
   });
 });
 

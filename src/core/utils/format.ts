@@ -62,6 +62,26 @@ export function threadName(t: SmsThread): string {
   return t.recipients.map((r) => r.name || formatPhone(r.number || r.address)).join(', ');
 }
 
+/** Someone you've texted before, as the To field suggests them. */
+export interface Contact {
+  name?: string;
+  address: string;
+}
+
+/** Known contacts from past threads, one entry per address (named ones first). */
+export function contactList(threads: SmsThread[]): Contact[] {
+  const byAddress = new Map<string, Contact>();
+  for (const t of threads) {
+    for (const r of t.recipients) {
+      const address = r.address.trim();
+      if (!address) continue;
+      const prev = byAddress.get(address);
+      if (!prev || (!prev.name && r.name)) byAddress.set(address, { name: r.name, address });
+    }
+  }
+  return [...byAddress.values()].sort((a, b) => (a.name ?? a.address).localeCompare(b.name ?? b.address));
+}
+
 export function host(url: string | undefined): string {
   if (!url) return '';
   try {
