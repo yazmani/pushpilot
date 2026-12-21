@@ -528,6 +528,7 @@ dash:
   smsSubtitle: 'أرسل الرسائل النصية من حاسوبك'
   viewGrid: 'شبكة'
   viewList: 'قائمة'
+  viewAs: 'عرض الملفات كـ'
   colName: 'الاسم'
   colFrom: 'من'
   colType: 'النوع'

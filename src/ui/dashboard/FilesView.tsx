@@ -65,6 +65,7 @@ export function FilesView() {
           value={view}
           onChange={setView}
           className="w-24"
+          ariaLabel={i18n.t('dash.viewAs')}
           options={[
             { value: 'grid', label: <LayoutGrid size={15} />, title: i18n.t('dash.viewGrid') },
             { value: 'list', label: <List size={15} />, title: i18n.t('dash.viewList') },

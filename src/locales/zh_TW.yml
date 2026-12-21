@@ -528,6 +528,7 @@ dash:
   smsSubtitle: '在電腦上傳簡訊'
   viewGrid: '格狀'
   viewList: '清單'
+  viewAs: '檔案顯示方式'
   colName: '名稱'
   colFrom: '來自'
   colType: '類型'

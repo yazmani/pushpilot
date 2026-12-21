@@ -526,6 +526,7 @@ dash:
   smsSubtitle: 'Bilgisayarından SMS gönder'
   viewGrid: 'Izgara'
   viewList: 'Liste'
+  viewAs: 'Dosyaları göster'
   colName: 'Ad'
   colFrom: 'Gönderen'
   colType: 'Tür'

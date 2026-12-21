@@ -528,6 +528,7 @@ dash:
   smsSubtitle: 'パソコンから SMS を送る'
   viewGrid: 'グリッド'
   viewList: 'リスト'
+  viewAs: 'ファイルの表示方法'
   colName: '名前'
   colFrom: '送信元'
   colType: '種類'

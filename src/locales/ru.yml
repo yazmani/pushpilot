@@ -526,6 +526,7 @@ dash:
   smsSubtitle: 'Пишите SMS с компьютера'
   viewGrid: 'Сетка'
   viewList: 'Список'
+  viewAs: 'Показывать файлы'
   colName: 'Название'
   colFrom: 'От'
   colType: 'Тип'

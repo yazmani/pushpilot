@@ -528,6 +528,7 @@ dash:
   smsSubtitle: 'Kirim SMS dari komputer'
   viewGrid: 'Kisi'
   viewList: 'Daftar'
+  viewAs: 'Tampilkan file sebagai'
   colName: 'Nama'
   colFrom: 'Dari'
   colType: 'Jenis'

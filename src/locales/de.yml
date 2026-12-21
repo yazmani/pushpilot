@@ -529,6 +529,7 @@ dash:
   smsSubtitle: 'SMS vom Computer schreiben'
   viewGrid: 'Raster'
   viewList: 'Liste'
+  viewAs: 'Dateien anzeigen als'
   colName: 'Name'
   colFrom: 'Von'
   colType: 'Typ'

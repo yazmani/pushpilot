@@ -530,6 +530,7 @@ dash:
   smsSubtitle: 'Envía SMS desde tu computadora'
   viewGrid: 'Cuadrícula'
   viewList: 'Lista'
+  viewAs: 'Ver archivos como'
   colName: 'Nombre'
   colFrom: 'De'
   colType: 'Tipo'

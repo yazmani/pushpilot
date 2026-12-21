@@ -528,6 +528,7 @@ dash:
   smsSubtitle: 'Nhắn tin từ máy tính'
   viewGrid: 'Lưới'
   viewList: 'Danh sách'
+  viewAs: 'Hiển thị tệp dạng'
   colName: 'Tên'
   colFrom: 'Từ'
   colType: 'Loại'

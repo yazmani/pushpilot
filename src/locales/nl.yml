@@ -529,6 +529,7 @@ dash:
   smsSubtitle: 'Sms’en vanaf je computer'
   viewGrid: 'Raster'
   viewList: 'Lijst'
+  viewAs: 'Bestanden tonen als'
   colName: 'Naam'
   colFrom: 'Van'
   colType: 'Type'

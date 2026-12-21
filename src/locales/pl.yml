@@ -526,6 +526,7 @@ dash:
   smsSubtitle: 'Pisz SMS-y z komputera'
   viewGrid: 'Siatka'
   viewList: 'Lista'
+  viewAs: 'Pokaż pliki jako'
   colName: 'Nazwa'
   colFrom: 'Od'
   colType: 'Typ'

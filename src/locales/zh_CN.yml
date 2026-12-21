@@ -528,6 +528,7 @@ dash:
   smsSubtitle: '在电脑上发短信'
   viewGrid: '网格'
   viewList: '列表'
+  viewAs: '文件显示方式'
   colName: '名称'
   colFrom: '来自'
   colType: '类型'
