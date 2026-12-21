@@ -253,6 +253,8 @@ sms:
   to: Do
   toPlaceholder: Numer telefonu lub kilka numerów oddzielonych przecinkami
   placeholder: Wiadomość SMS
+  addPhoto: Dodaj zdjęcie
+  removePhoto: Usuń zdjęcie
 signIn:
   title: Wyślij tę stronę na telefon.
   intro: Pushpilot przesyła linki, notatki, pliki i SMS-y między twoimi urządzeniami przez konto Pushbullet i pokazuje powiadomienia z telefonu na komputerze.

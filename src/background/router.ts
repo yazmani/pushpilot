@@ -57,7 +57,7 @@ const handlers: Handlers = {
   'sms.threads': ({ device, force }) => fetchThreads(device, force),
   'sms.phonebook': ({ device }) => fetchPhonebook(device),
   'sms.thread': ({ device, thread, maxAgeMs }) => fetchThread(device, thread, maxAgeMs),
-  'sms.send': ({ device, addresses, message }) => sendSms(device, addresses, message),
+  'sms.send': ({ device, addresses, message, file }) => sendSms(device, addresses, message, file),
   'clip.push': () => pushClipboard(),
   'e2e.set': async ({ password }) => {
     if (!password) {

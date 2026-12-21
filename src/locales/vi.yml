@@ -255,6 +255,8 @@ sms:
   to: Tới
   toPlaceholder: Số điện thoại, hoặc nhiều số cách nhau bằng dấu phẩy
   placeholder: Tin nhắn văn bản
+  addPhoto: Thêm ảnh
+  removePhoto: Xóa ảnh
 signIn:
   title: Gửi trang này tới điện thoại của bạn.
   intro: Pushpilot chuyển liên kết, ghi chú, tệp và tin nhắn giữa các thiết bị của bạn bằng tài khoản Pushbullet, đồng thời đưa thông báo điện thoại lên máy tính.

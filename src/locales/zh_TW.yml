@@ -255,6 +255,8 @@ sms:
   to: 收件者
   toPlaceholder: 電話號碼，多個號碼請以逗號分隔
   placeholder: 簡訊
+  addPhoto: 新增相片
+  removePhoto: 移除相片
 signIn:
   title: 把這個頁面傳送到手機。
   intro: Pushpilot 透過你的 Pushbullet 帳號，在裝置之間傳送連結、筆記、檔案和簡訊，並把手機通知帶到電腦上。

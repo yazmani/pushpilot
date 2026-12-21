@@ -148,6 +148,12 @@ export interface SmsMessage {
   pending?: boolean;
 }
 
+/** An image already uploaded to Pushbullet, to send with a text as a picture message. */
+export interface TextFile {
+  url: string;
+  type: string;
+}
+
 export interface SmsNotice {
   thread_id: string;
   title: string;

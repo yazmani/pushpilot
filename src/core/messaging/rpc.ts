@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { PhonebookEntry, SmsMessage, SmsThread, Target } from '@/core/pushbullet/types';
+import type { PhonebookEntry, SmsMessage, SmsThread, Target, TextFile } from '@/core/pushbullet/types';
 import type { SoundChoice, AuthKind } from '@/core/storage/store';
 import type { LinkPreview } from '@/core/utils/links';
 import { i18n } from '#i18n';
@@ -40,7 +40,8 @@ export interface Rpc {
   /** `maxAgeMs`: how old a cached copy may be (-1: any, to show something at once). */
   'sms.phonebook': { req: { device: string }; res: PhonebookEntry[] };
   'sms.thread': { req: { device: string; thread: string; maxAgeMs?: number }; res: SmsMessage[] };
-  'sms.send': { req: { device: string; addresses: string[]; message: string }; res: void };
+  /** `file`: an image already uploaded, which makes it a picture message. */
+  'sms.send': { req: { device: string; addresses: string[]; message: string; file?: TextFile }; res: void };
   'clip.push': { req: object; res: void };
   'e2e.set': { req: { password: string | null }; res: void };
   'chat.mute': { req: { iden: string; muted: boolean }; res: void };

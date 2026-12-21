@@ -255,6 +255,8 @@ sms:
   to: 收件人
   toPlaceholder: 电话号码，多个号码用逗号分隔
   placeholder: 短信
+  addPhoto: 添加照片
+  removePhoto: 移除照片
 signIn:
   title: 把这个页面发送到手机。
   intro: Pushpilot 借助你的 Pushbullet 账号，在设备之间传送链接、笔记、文件和短信，并将手机通知带到电脑上。

@@ -254,6 +254,8 @@ sms:
   to: An
   toPlaceholder: Telefonnummer, oder mehrere durch Kommas getrennt
   placeholder: SMS schreiben
+  addPhoto: Foto hinzufügen
+  removePhoto: Foto entfernen
 signIn:
   title: Sende diese Seite an dein Handy.
   intro: Pushpilot überträgt Links, Notizen, Dateien und SMS über dein Pushbullet-Konto zwischen deinen Geräten und bringt die Benachrichtigungen deines Handys auf deinen Desktop.

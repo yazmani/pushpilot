@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Send photos in texts: paste one into the SMS message box, or pick one with the photo button. Big photos are scaled down to fit a picture message (#32).
 - Firefox users can rate Pushpilot on Firefox Add-ons from Settings and the rating prompt.
 
 ## [1.7.0] - 2026-11-01

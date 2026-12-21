@@ -255,6 +255,8 @@ sms:
   to: 받는 사람
   toPlaceholder: 전화번호 (여러 개는 쉼표로 구분)
   placeholder: 문자 메시지
+  addPhoto: 사진 추가
+  removePhoto: 사진 삭제
 signIn:
   title: 이 페이지를 휴대폰으로 보내 보세요.
   intro: Pushpilot은 Pushbullet 계정으로 기기 간에 링크, 메모, 파일, 문자를 주고받고, 휴대폰 알림을 데스크톱으로 가져와요.

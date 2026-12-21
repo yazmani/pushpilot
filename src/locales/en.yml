@@ -255,6 +255,8 @@ sms:
   to: To
   toPlaceholder: Phone number, or several separated by commas
   placeholder: Text message
+  addPhoto: Add a photo
+  removePhoto: Remove photo
 signIn:
   title: Send this page to your phone.
   intro: Pushpilot moves links, notes, files and texts between your devices with your Pushbullet account, and brings your phone’s notifications to your desktop.
