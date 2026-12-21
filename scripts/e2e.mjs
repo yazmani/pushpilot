@@ -11,12 +11,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { activeDeviceIdens, removeTestDevice } from './test-device.mjs';
 
 const token = process.env.ACCESS_TOKEN;
 if (!token) throw new Error('Set ACCESS_TOKEN in .env first.');
 const extPath = fileURLToPath(new URL('../dist/chrome-mv3', import.meta.url));
 const shots = fileURLToPath(new URL('../e2e-shots/', import.meta.url));
 await mkdir(shots, { recursive: true });
+
+const devicesBefore = await activeDeviceIdens(token);
 
 const browser = await puppeteer.launch({
   headless: !process.argv.includes('--headful'),
@@ -159,7 +162,7 @@ try {
     );
     await ui.reload();
     await ui.waitForFunction(
-      () => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Send to This browser')),
+      () => [...document.querySelectorAll('button')].some((b) => b.title?.startsWith('Send to This browser')),
       { timeout: 8000 },
     );
     for (const theme of ['light', 'dark']) {
@@ -173,7 +176,7 @@ try {
       ta.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await ui.evaluate(() =>
-      [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Send to This browser')).click(),
+      [...document.querySelectorAll('button')].find((b) => b.title?.startsWith('Send to This browser')).click(),
     );
     const toast = await ui.waitForSelector('[role=status]', { timeout: 8000 }).then((h) => h.evaluate((e) => e.textContent));
     if (!toast?.includes('Sent')) throw new Error(`toast: ${toast}`);
@@ -185,7 +188,7 @@ try {
     await writeFile(file, `Pushpilot end-to-end upload check ${new Date().toISOString()}\n`);
     await ui.reload();
     await ui.waitForFunction(
-      () => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Send to This browser')),
+      () => [...document.querySelectorAll('button')].some((b) => b.title?.startsWith('Send to This browser')),
       {
         timeout: 8000,
       },
@@ -194,7 +197,7 @@ try {
     await input.uploadFile(file);
     await ui.waitForFunction(() => document.body.innerText.includes('pushpilot-e2e.txt'), { timeout: 5000 });
     await ui.evaluate(() =>
-      [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Send to This browser')).click(),
+      [...document.querySelectorAll('button')].find((b) => b.title?.startsWith('Send to This browser')).click(),
     );
     await ui.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.includes('Sent'), { timeout: 20000 });
     const { pushes } = await storage(['pushes']);
@@ -419,15 +422,13 @@ try {
     await options.screenshot({ path: `${shots}options-${section}.png` });
   }
 } finally {
-  // Each run's fresh profile registers its own device; remove it again.
+  // Each run's fresh profile registers its own device; remove it again,
+  // unless it was already there (an abandoned twin this run took over).
   try {
     const pages = await browser.pages();
     const ext = pages.find((p) => p.url().startsWith('chrome-extension://'));
     const iden = ext && (await ext.evaluate(() => chrome.storage.local.get('selfDeviceIden').then((r) => r.selfDeviceIden)));
-    if (iden) {
-      await fetch(`https://api.pushbullet.com/v2/devices/${iden}`, { method: 'DELETE', headers: { 'Access-Token': token } });
-      console.log(`     removed test device ${iden}`);
-    }
+    await removeTestDevice(token, iden, devicesBefore);
   } catch (err) {
     console.log(`     could not remove test device: ${err?.message}`);
   }

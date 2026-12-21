@@ -60,9 +60,10 @@ export async function connect() {
   ws = socket;
 
   socket.onopen = () => {
+    if (ws !== socket) return;
     connecting = false;
     attempts = 0;
-    void store.set({ connection: 'live', lastError: null });
+    void store.set({ connection: 'live' });
     armSilence();
     keepalive = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('keepalive'), KEEPALIVE_MS);
     // Catch up on anything pushed while we were away. Device changes come as
@@ -78,6 +79,7 @@ export async function connect() {
   };
 
   socket.onmessage = (e) => {
+    if (ws !== socket) return;
     armSilence();
     void onMessage(String(e.data));
   };

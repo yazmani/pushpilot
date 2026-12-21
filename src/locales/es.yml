@@ -454,6 +454,7 @@ bg:
   opened: Abierto en una pestaña nueva
   done: Hecho
   partial: Enviado a $1 de $2. $3
+  willRetry: 'Se reintentará automáticamente: $1.'
   yourOtherDevices: tus otros dispositivos
   sendFailed: No se pudo enviar
   nothingTitle: Nada que enviar
@@ -529,6 +530,7 @@ dash:
   smsSubtitle: 'Envía SMS desde tu computadora'
   viewGrid: 'Cuadrícula'
   viewList: 'Lista'
+  viewAs: 'Ver archivos como'
   colName: 'Nombre'
   colFrom: 'De'
   colType: 'Tipo'

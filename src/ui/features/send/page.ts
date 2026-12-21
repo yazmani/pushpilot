@@ -106,25 +106,43 @@ export async function readPage(tab: Browser.tabs.Tab): Promise<PageInfo> {
   }
 }
 
-/** Grabs the image an image tab is showing, as a file ready to upload. */
-export async function grabImage(tabId: number, url: string): Promise<File | null> {
+/**
+ * Grabs the image an image tab is showing, as a file ready to upload. An
+ * image over `maxBytes` isn't copied out of the page at all; its size comes
+ * back instead so the caller can say why.
+ */
+export async function grabImage(
+  tabId: number,
+  url: string,
+  maxBytes: number,
+): Promise<{ file: File } | { tooBig: number } | null> {
   try {
     const [res] = await browser.scripting.executeScript({
       target: { tabId },
-      func: async () => {
-        const blob = await (await fetch(location.href)).blob();
-        return await new Promise<string>((resolve) => {
+      args: [maxBytes],
+      // Runs in the page: the image is usually cached, but a stalled server
+      // shouldn't leave the button spinning forever.
+      func: async (max: number) => {
+        const blob = await (await fetch(location.href, { signal: AbortSignal.timeout(15_000) })).blob();
+        if (blob.size > max) return { tooBig: blob.size };
+        const dataUrl = await new Promise<string>((resolve) => {
           const fr = new FileReader();
           fr.onload = () => resolve(fr.result as string);
           fr.readAsDataURL(blob);
         });
+        return { dataUrl };
       },
     });
-    const dataUrl = res?.result as string | undefined;
-    if (!dataUrl) return null;
-    const blob = await (await fetch(dataUrl)).blob();
+    const out = res?.result as { dataUrl?: string; tooBig?: number } | undefined;
+    if (out?.tooBig) return { tooBig: out.tooBig };
+    if (!out?.dataUrl) return null;
+    const blob = await (await fetch(out.dataUrl)).blob();
     const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'image') || 'image';
-    return new File([blob], /\.\w{2,5}$/.test(name) ? name : `${name}.${blob.type.split('/')[1] ?? 'png'}`, { type: blob.type });
+    return {
+      file: new File([blob], /\.\w{2,5}$/.test(name) ? name : `${name}.${blob.type.split('/')[1] ?? 'png'}`, {
+        type: blob.type,
+      }),
+    };
   } catch {
     return null;
   }

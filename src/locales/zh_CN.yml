@@ -454,6 +454,7 @@ bg:
   opened: 已在新标签页中打开
   done: 完成
   partial: 已发送到 $2 台中的 $1 台。$3
+  willRetry: 将自动重试：$1。
   yourOtherDevices: 你的其他设备
   sendFailed: 无法发送
   nothingTitle: 没有可推送的内容
@@ -527,6 +528,7 @@ dash:
   smsSubtitle: '在电脑上发短信'
   viewGrid: '网格'
   viewList: '列表'
+  viewAs: '文件显示方式'
   colName: '名称'
   colFrom: '来自'
   colType: '类型'

@@ -454,6 +454,7 @@ bg:
   opened: Đã mở trong tab mới
   done: Xong
   partial: Đã gửi tới $1 trên $2. $3
+  willRetry: 'Sẽ tự động thử lại: $1.'
   yourOtherDevices: các thiết bị khác của bạn
   sendFailed: Không gửi được
   nothingTitle: Không có gì để gửi
@@ -527,6 +528,7 @@ dash:
   smsSubtitle: 'Nhắn tin từ máy tính'
   viewGrid: 'Lưới'
   viewList: 'Danh sách'
+  viewAs: 'Hiển thị tệp dạng'
   colName: 'Tên'
   colFrom: 'Từ'
   colType: 'Loại'
