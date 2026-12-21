@@ -1,5 +1,5 @@
 import { decryptJson, encrypt } from './crypto';
-import type { Chat, Device, Push, SmsMessage, SmsThread, Subscription, User } from './types';
+import type { Chat, Device, PhonebookEntry, Push, SmsMessage, SmsThread, Subscription, User } from './types';
 import { i18n } from '#i18n';
 
 export const API = 'https://api.pushbullet.com';
@@ -244,6 +244,11 @@ export class Pushbullet {
 
   async smsThreads(deviceIden: string) {
     return (await this.permanent<{ threads?: SmsThread[] }>(`${deviceIden}_threads`)).threads ?? [];
+  }
+
+  /** The phone's contacts, when it syncs them (the same list Pushbullet's own apps use). */
+  async phonebook(deviceIden: string) {
+    return (await this.permanent<{ phonebook?: PhonebookEntry[] }>(`phonebook_${deviceIden}`)).phonebook ?? [];
   }
 
   async smsThread(deviceIden: string, threadId: string) {

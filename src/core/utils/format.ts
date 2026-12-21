@@ -1,5 +1,5 @@
 import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js/min';
-import type { Chat, Device, Push, SmsThread } from '@/core/pushbullet/types';
+import type { Chat, Device, PhonebookEntry, Push, SmsThread } from '@/core/pushbullet/types';
 import { i18n } from '#i18n';
 
 export function deviceName(d: Device | undefined): string {
@@ -60,6 +60,35 @@ export function formatPhone(raw: string, country: CountryCode | undefined = regi
 
 export function threadName(t: SmsThread): string {
   return t.recipients.map((r) => r.name || formatPhone(r.number || r.address)).join(', ');
+}
+
+/** Someone the To field suggests: from the phone's contacts or a past thread. */
+export interface Contact {
+  name?: string;
+  address: string;
+}
+
+/** A number without its formatting, so "+1 (555) 000-1" and "+15550001" are one contact. */
+function compactNumber(n: string): string {
+  return n.replace(/[^\d+]/g, '');
+}
+
+/**
+ * Everyone the To field can suggest, one entry per number: the phone's
+ * contacts (when it shares them) plus people from past threads, named where
+ * either source has a name, sorted by name.
+ */
+export function contactList(threads: SmsThread[], phonebook: PhonebookEntry[] = []): Contact[] {
+  const byNumber = new Map<string, Contact>();
+  const add = (raw: string, name?: string) => {
+    const address = compactNumber(raw);
+    if (!/\d/.test(address)) return;
+    const prev = byNumber.get(address);
+    if (!prev || (!prev.name && name)) byNumber.set(address, { name: name || undefined, address });
+  };
+  for (const e of phonebook) add(e.phone, e.name);
+  for (const t of threads) for (const r of t.recipients) add(r.address, r.name);
+  return [...byNumber.values()].sort((a, b) => (a.name ?? a.address).localeCompare(b.name ?? b.address));
 }
 
 export function host(url: string | undefined): string {

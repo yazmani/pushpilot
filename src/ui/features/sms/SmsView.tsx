@@ -2,8 +2,8 @@ import clsx from 'clsx';
 import { ArrowLeft, MessageSquareText, RefreshCw, SquarePen } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { call } from '@/core/messaging/rpc';
-import type { Device, SmsThread } from '@/core/pushbullet/types';
-import { deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
+import type { Device, PhonebookEntry, SmsThread } from '@/core/pushbullet/types';
+import { contactList, deviceName, extractCode, isReachable, threadName, timeAgo } from '@/core/utils/format';
 import {
   Avatar,
   Centered,
@@ -114,6 +114,7 @@ export function SmsView({
     composing && device ? (
       <NewMessage
         device={device}
+        threads={threads}
         onBack={() => setComposing(false)}
         onSent={() => {
           setComposing(false);
@@ -239,10 +240,32 @@ function ThreadRow({ t, active, onOpen }: { t: SmsThread; active?: boolean; onOp
   );
 }
 
-function NewMessage({ device, onBack, onSent }: { device: string; onBack: () => void; onSent: () => void }) {
+function NewMessage({
+  device,
+  threads,
+  onBack,
+  onSent,
+}: {
+  device: string;
+  threads: SmsThread[];
+  onBack: () => void;
+  onSent: () => void;
+}) {
   const notify = useToast();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
+  // The phone's contacts, if it shares them; past threads are suggested either way.
+  const [phonebook, setPhonebook] = useState<PhonebookEntry[]>([]);
+  useEffect(() => {
+    let current = true;
+    call('sms.phonebook', { device })
+      .then((list) => current && setPhonebook(list))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [device]);
+  const contacts = useMemo(() => contactList(threads, phonebook), [threads, phonebook]);
   const send = async () => {
     const addresses = to
       .split(/[,;]/)
@@ -274,8 +297,16 @@ function NewMessage({ device, onBack, onSent }: { device: string; onBack: () => 
           onChange={(e) => setTo(e.target.value)}
           placeholder={i18n.t('sms.toPlaceholder')}
           inputMode="tel"
+          list={contacts.length ? 'sms-contacts' : undefined}
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
         />
+        {contacts.length > 0 && (
+          <datalist id="sms-contacts">
+            {contacts.map((c) => (
+              <option key={c.address} value={c.address} label={c.name ? `${c.name} — ${c.address}` : c.address} />
+            ))}
+          </datalist>
+        )}
       </label>
       <div className="flex-1" />
       <MessageComposer value={text} onChange={setText} onSend={send} placeholder={i18n.t('sms.placeholder')} />

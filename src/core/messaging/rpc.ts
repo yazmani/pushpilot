@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { SmsMessage, SmsThread, Target } from '@/core/pushbullet/types';
+import type { PhonebookEntry, SmsMessage, SmsThread, Target } from '@/core/pushbullet/types';
 import type { SoundChoice, AuthKind } from '@/core/storage/store';
 import type { LinkPreview } from '@/core/utils/links';
 import { i18n } from '#i18n';
@@ -38,6 +38,7 @@ export interface Rpc {
   /** Reuses a recent answer unless `force` (the Refresh button). */
   'sms.threads': { req: { device: string; force?: boolean }; res: SmsThread[] };
   /** `maxAgeMs`: how old a cached copy may be (-1: any, to show something at once). */
+  'sms.phonebook': { req: { device: string }; res: PhonebookEntry[] };
   'sms.thread': { req: { device: string; thread: string; maxAgeMs?: number }; res: SmsMessage[] };
   'sms.send': { req: { device: string; addresses: string[]; message: string }; res: void };
   'clip.push': { req: object; res: void };

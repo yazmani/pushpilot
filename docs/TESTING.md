@@ -14,6 +14,7 @@ Pure logic, no browser or network. Runs in CI on every push.
 - Download and upload limits: a size cap while a body streams in, giving up on a body that stalls, and an upload time limit that grows with the file.
 - Sign-in: a dormant-account 401 keeps you signed in, other 401s don't.
 - Keyboard navigation in radio groups (arrow keys, right-to-left aware).
+- SMS contact suggestions: the phone's contacts plus past threads, one per number however it's written, the named version kept, senders without a number left out.
 - **End-to-end encryption**, checked against an independent implementation with Node's `crypto`: key derivation, decrypting what other Pushbullet clients encrypt, encrypting so they can decrypt, rejecting a wrong password.
 
 ## Live API check (`npm run test:api`)

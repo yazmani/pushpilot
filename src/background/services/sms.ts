@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import * as store from '@/core/storage/store';
-import type { SmsMessage, SmsNotice } from '@/core/pushbullet/types';
+import type { PhonebookEntry, SmsMessage, SmsNotice } from '@/core/pushbullet/types';
 import { extractCode, uid } from '@/core/utils/format';
 import { copyText } from '@/background/platform/offscreen';
 import { isSnoozed, onNotification, show, toDataUrl } from '@/background/platform/notifications';
@@ -40,6 +40,21 @@ export async function fetchThread(device: string, thread: string, maxAgeMs = 15_
   if (cached && (maxAgeMs < 0 || Date.now() - cached.at < maxAgeMs)) return cached.list;
   const pb = await requireClient();
   const list = await guard(() => pb.smsThread(device, thread));
+  await browser.storage.session.set({ [key]: { at: Date.now(), list } });
+  return list;
+}
+
+// Contacts change rarely, and they're personal: kept in session storage (memory,
+// gone when the browser closes), never written to disk.
+const PHONEBOOK_MAX_AGE = 6 * 3_600_000;
+
+/** The phone's contacts, for suggestions in the To field. Empty if the phone doesn't share them. */
+export async function fetchPhonebook(device: string): Promise<PhonebookEntry[]> {
+  const key = `smsPhonebook:${device}`;
+  const cached = (await browser.storage.session.get(key))[key] as { at: number; list: PhonebookEntry[] } | undefined;
+  if (cached && Date.now() - cached.at < PHONEBOOK_MAX_AGE) return cached.list;
+  const pb = await requireClient();
+  const list = await guard(() => pb.phonebook(device));
   await browser.storage.session.set({ [key]: { at: Date.now(), list } });
   return list;
 }
