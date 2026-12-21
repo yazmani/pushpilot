@@ -254,6 +254,8 @@ sms:
   to: A
   toPlaceholder: Numero di telefono, o più numeri separati da virgole
   placeholder: Messaggio SMS
+  addPhoto: Aggiungi una foto
+  removePhoto: Rimuovi foto
 signIn:
   title: Invia questa pagina al tuo telefono.
   intro: Pushpilot sposta link, note, file e SMS tra i tuoi dispositivi con il tuo account Pushbullet e porta le notifiche del telefono sul tuo computer.

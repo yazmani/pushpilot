@@ -255,6 +255,8 @@ sms:
   to: 宛先
   toPlaceholder: 電話番号（複数の場合はカンマ区切り）
   placeholder: テキストメッセージ
+  addPhoto: 写真を追加
+  removePhoto: 写真を削除
 signIn:
   title: このページをスマートフォンに送信しましょう。
   intro: Pushpilot は Pushbullet アカウントを使って、リンク、メモ、ファイル、SMS をデバイス間でやり取りし、スマートフォンの通知をデスクトップに届けます。

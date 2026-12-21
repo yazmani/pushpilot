@@ -254,6 +254,8 @@ sms:
   to: Aan
   toPlaceholder: Telefoonnummer, of meerdere gescheiden door komma’s
   placeholder: Sms-bericht
+  addPhoto: Foto toevoegen
+  removePhoto: Foto verwijderen
 signIn:
   title: Stuur deze pagina naar je telefoon.
   intro: Pushpilot verplaatst links, notities, bestanden en sms’jes tussen je apparaten via je Pushbullet-account, en brengt de meldingen van je telefoon naar je computer.

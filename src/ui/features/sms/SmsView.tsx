@@ -21,6 +21,7 @@ import { useStore } from '@/ui/hooks/use-store';
 import { useWide } from '@/ui/hooks/use-wide';
 import { errorText, useToast } from '@/ui/hooks/use-toast';
 import { recipientImage, ThreadView } from './ThreadView';
+import { uploadForText } from './photo';
 import { i18n } from '#i18n';
 
 function lastSeen(d: Device) {
@@ -255,6 +256,8 @@ function NewMessage({
   const notify = useToast();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
   // The phone's contacts, if it shares them; past threads are suggested either way.
   const [phonebook, setPhonebook] = useState<PhonebookEntry[]>([]);
   useEffect(() => {
@@ -273,13 +276,17 @@ function NewMessage({
       .map((a) => a.trim())
       .filter(Boolean);
     if (!addresses.length) return notify(i18n.t('sms.addNumber'), 'error');
-    if (!text.trim()) return;
+    if ((!text.trim() && !photo) || sending) return;
+    setSending(true);
     try {
-      await call('sms.send', { device, addresses, message: text.trim() });
+      const file = photo ? await uploadForText(photo) : undefined;
+      await call('sms.send', { device, addresses, message: text.trim(), file });
       notify(i18n.t('sms.sent'));
       onSent();
     } catch (err) {
       notify(errorText(err), 'error');
+    } finally {
+      setSending(false);
     }
   };
   return (
@@ -310,7 +317,15 @@ function NewMessage({
         )}
       </label>
       <div className="flex-1" />
-      <MessageComposer value={text} onChange={setText} onSend={send} placeholder={i18n.t('sms.placeholder')} />
+      <MessageComposer
+        value={text}
+        onChange={setText}
+        onSend={send}
+        placeholder={i18n.t('sms.placeholder')}
+        busy={sending}
+        photo={photo}
+        onPhoto={setPhoto}
+      />
     </div>
   );
 }

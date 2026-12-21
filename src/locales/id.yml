@@ -255,6 +255,8 @@ sms:
   to: Ke
   toPlaceholder: Nomor telepon, atau beberapa nomor dipisahkan koma
   placeholder: Pesan teks
+  addPhoto: Tambahkan foto
+  removePhoto: Hapus foto
 signIn:
   title: Kirim halaman ini ke ponsel Anda.
   intro: Pushpilot memindahkan link, catatan, file, dan SMS antarperangkat Anda lewat akun Pushbullet, serta menampilkan notifikasi ponsel di desktop.

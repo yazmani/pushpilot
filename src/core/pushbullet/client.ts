@@ -1,5 +1,5 @@
 import { decryptJson, encrypt } from './crypto';
-import type { Chat, Device, PhonebookEntry, Push, SmsMessage, SmsThread, Subscription, User } from './types';
+import type { Chat, Device, PhonebookEntry, Push, SmsMessage, SmsThread, Subscription, TextFile, User } from './types';
 import { i18n } from '#i18n';
 
 export const API = 'https://api.pushbullet.com';
@@ -255,8 +255,9 @@ export class Pushbullet {
     return (await this.permanent<{ thread?: SmsMessage[] }>(`${deviceIden}_thread_${threadId}`)).thread ?? [];
   }
 
-  async sendText(deviceIden: string, addresses: string[], message: string, guid: string) {
-    let data: Json = { target_device_iden: deviceIden, addresses, message, guid };
+  /** Sends a text from the phone; with `file` (an uploaded image) it goes as a picture message (MMS). */
+  async sendText(deviceIden: string, addresses: string[], message: string, guid: string, file?: TextFile) {
+    let data: Json = { target_device_iden: deviceIden, addresses, message, guid, ...(file && { file_type: file.type }) };
     if (this.e2eKey) {
       data = {
         target_device_iden: deviceIden,
@@ -264,6 +265,7 @@ export class Pushbullet {
         ciphertext: await encrypt(this.e2eKey, JSON.stringify(data)),
       };
     }
-    return this.call<Json>('/v2/texts', { body: { data } });
+    // The image's URL sits beside `data`, outside the encrypted part, as Pushbullet expects.
+    return this.call<Json>('/v2/texts', { body: { data, ...(file && { file_url: file.url }) } });
   }
 }

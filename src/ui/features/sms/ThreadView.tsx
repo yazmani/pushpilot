@@ -6,6 +6,7 @@ import type { SmsMessage, SmsRecipient, SmsThread } from '@/core/pushbullet/type
 import { clockTime, dayLabel, extractCode, formatPhone, threadName } from '@/core/utils/format';
 import { Avatar, Centered, CodeChip, IconButton, MessageComposer, Notice, Spinner } from '@/ui/components';
 import { errorText, useToast } from '@/ui/hooks/use-toast';
+import { uploadForText } from './photo';
 import { i18n } from '#i18n';
 
 export function recipientImage(r?: SmsRecipient) {
@@ -18,6 +19,8 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
   const [messages, setMessages] = useState<SmsMessage[] | null>(null);
   const [pending, setPending] = useState<SmsMessage[]>([]);
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const name = threadName(thread);
@@ -27,7 +30,10 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
     setMessages(list);
     // Drop optimistic bubbles once the phone reports them.
     setPending((p) =>
-      p.filter((m) => !list.some((x) => x.direction === 'outgoing' && x.body === m.body && x.timestamp >= m.timestamp - 120)),
+      p.filter(
+        (m) =>
+          !list.some((x) => x.direction === 'outgoing' && (x.body ?? '') === (m.body ?? '') && x.timestamp >= m.timestamp - 120),
+      ),
     );
   }, []);
 
@@ -58,23 +64,31 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
 
   const send = async () => {
     const body = text.trim();
-    if (!body) return;
+    const image = photo;
+    if ((!body && !image) || sending) return;
     const optimistic: SmsMessage = {
       id: `local-${Date.now()}`,
+      type: image ? 'mms' : 'sms',
       timestamp: Date.now() / 1000,
       direction: 'outgoing',
-      body,
+      body: body || undefined,
       pending: true,
     };
     setPending((p) => [...p, optimistic]);
     setText('');
+    setPhoto(null);
+    setSending(true);
     try {
-      await call('sms.send', { device, addresses: thread.recipients.map((r) => r.address), message: body });
+      const file = image ? await uploadForText(image) : undefined;
+      await call('sms.send', { device, addresses: thread.recipients.map((r) => r.address), message: body, file });
       setTimeout(() => void load(), 3000);
     } catch (err) {
       setPending((p) => p.filter((m) => m.id !== optimistic.id));
       setText(body);
+      setPhoto(image);
       notify(errorText(err), 'error');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -128,6 +142,7 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
                     {m.image_urls?.map((u) => (
                       <img key={u} src={u} alt="" className="mb-1 max-h-48 rounded-lg" />
                     ))}
+                    {m.pending && m.type === 'mms' && <p className="italic">{i18n.t('sms.photo')}</p>}
                     {m.body && (
                       <p dir="auto" className="whitespace-pre-wrap break-words">
                         {m.body}
@@ -147,7 +162,15 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
         </div>
         <div ref={end} />
       </div>
-      <MessageComposer value={text} onChange={setText} onSend={send} placeholder={i18n.t('sms.placeholder')} />
+      <MessageComposer
+        value={text}
+        onChange={setText}
+        onSend={send}
+        placeholder={i18n.t('sms.placeholder')}
+        busy={sending}
+        photo={photo}
+        onPhoto={setPhoto}
+      />
     </div>
   );
 }

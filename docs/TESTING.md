@@ -15,6 +15,7 @@ Pure logic, no browser or network. Runs in CI on every push.
 - Sign-in: a dormant-account 401 keeps you signed in, other 401s don't.
 - Keyboard navigation in radio groups (arrow keys, right-to-left aware).
 - SMS contact suggestions: the phone's contacts plus past threads, one per number however it's written, the named version kept, senders without a number left out.
+- Picture messages: the request carries the image the way Pushbullet documents it (its URL beside the text, its type inside, and still inside when encrypted), and photos are only scaled down, never up.
 - **End-to-end encryption**, checked against an independent implementation with Node's `crypto`: key derivation, decrypting what other Pushbullet clients encrypt, encrypting so they can decrypt, rejecting a wrong password.
 
 ## Live API check (`npm run test:api`)
@@ -109,6 +110,7 @@ In the Pushbullet app: SMS sync on.
 - [ ] Send a text from Pushpilot: it's delivered and appears in the thread.
 - [ ] Receive a text: a desktop notification appears; its Reply opens the thread.
 - [ ] New text to a number with no conversation yet (the pencil button).
+- [ ] Paste a photo into the message box (and, separately, pick one with the photo button): it goes as a picture message and shows in the thread.
 - [ ] With end-to-end encryption on, the same still works.
 
 ### Android emulator (SMS without a SIM)

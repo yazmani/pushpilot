@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import * as store from '@/core/storage/store';
-import type { PhonebookEntry, SmsMessage, SmsNotice } from '@/core/pushbullet/types';
+import type { PhonebookEntry, SmsMessage, SmsNotice, TextFile } from '@/core/pushbullet/types';
 import { extractCode, uid } from '@/core/utils/format';
 import { copyText } from '@/background/platform/offscreen';
 import { isSnoozed, onNotification, show, toDataUrl } from '@/background/platform/notifications';
@@ -68,9 +68,9 @@ async function dropThreads(device: string, threads: string[] | null) {
   await browser.storage.session.remove(keys);
 }
 
-export async function sendSms(device: string, addresses: string[], message: string) {
+export async function sendSms(device: string, addresses: string[], message: string, file?: TextFile) {
   const pb = await requireClient();
-  await guard(() => pb.sendText(device, addresses, message, uid()));
+  await guard(() => pb.sendText(device, addresses, message, uid(), file));
   await invalidate(`sms:${device}`);
   // The sent text shows up in its conversation once the phone has sent it.
   await dropThreads(device, null);

@@ -253,6 +253,8 @@ sms:
   to: Alıcı
   toPlaceholder: Telefon numarası ya da virgülle ayrılmış birkaç numara
   placeholder: SMS mesajı
+  addPhoto: Fotoğraf ekle
+  removePhoto: Fotoğrafı kaldır
 signIn:
   title: Bu sayfayı telefonuna gönder.
   intro: Pushpilot, Pushbullet hesabınla bağlantıları, notları, dosyaları ve SMS’leri cihazların arasında taşır; telefonunun bildirimlerini de masaüstüne getirir.
