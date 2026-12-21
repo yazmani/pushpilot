@@ -17,6 +17,7 @@ import type { Unread } from '@/core/storage/store';
 import { Avatar, LogoMark } from '@/ui/components';
 import { AccountMenu, StatusDot } from './Header';
 import { i18n } from '#i18n';
+import { useBefore } from '@/ui/hooks/use-before';
 
 /** Sections of the full-page app. */
 export type Page = 'home' | 'feed' | 'files' | 'phone' | 'sms' | 'devices';
@@ -55,7 +56,7 @@ export function Sidebar({
   showSms: boolean;
 }) {
   const [menu, setMenu] = useState(false);
-  const snoozed = snoozeUntil > Date.now();
+  const snoozed = useBefore(snoozeUntil);
   const status =
     connection === 'live'
       ? i18n.t('header.connected')

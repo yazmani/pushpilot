@@ -18,6 +18,8 @@ import { useStore } from '@/ui/hooks/use-store';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { ToastProvider, useRun, useToast } from '@/ui/hooks/use-toast';
 import { i18n } from '#i18n';
+import { useBefore } from '@/ui/hooks/use-before';
+import { useNow } from '@/ui/hooks/use-now';
 
 const SECTIONS = [
   ['account', () => i18n.t('settings.section.account')],
@@ -55,6 +57,7 @@ function SettingsContent() {
     'e2eKey',
     'connection',
   ]);
+  const snoozed = useBefore(settings.snoozeUntil);
   const run = useRun();
   const set = (patch: Partial<Settings>) => void store.updateSettings(patch);
 
@@ -125,6 +128,7 @@ function SettingsContent() {
             </div>
             <MeFixRow />
             <RenameDevice
+              key={self ? deviceName(self) : 'Chrome'}
               current={self ? deviceName(self) : 'Chrome'}
               onSave={(name) => run(() => call('device.rename', { name }), i18n.t('settings.renamed'))}
             />
@@ -279,7 +283,7 @@ function SettingsContent() {
             />
             <div className="flex items-center gap-3 py-3.5">
               <Button onClick={() => run(() => call('notify.test'))}>{i18n.t('settings.testNotification')}</Button>
-              {settings.snoozeUntil > Date.now() && (
+              {snoozed && (
                 <Button variant="ghost" onClick={() => set({ snoozeUntil: 0 })}>
                   {i18n.t('settings.endSnooze')}
                 </Button>
@@ -523,7 +527,7 @@ function DeviceList({ devices, selfIden }: { devices: Device[]; selfIden: string
   const [removing, setRemoving] = useState<string | null>(null);
   const [cleaning, setCleaning] = useState(false);
   // Not connected, or no sign of life for a month: old installs, retired phones.
-  const now = Date.now() / 1000;
+  const now = useNow(60_000) / 1000;
   const unused = devices.filter(
     (d) => d.iden !== selfIden && (!isReachable(d) || now - lastActivity(d, pushes, mirrors) > UNUSED_AFTER),
   );
@@ -761,11 +765,9 @@ function DefaultTarget({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
+/** Starts from the current name; the caller keys it by that name, so a rename elsewhere resets it. */
 function RenameDevice({ current, onSave }: { current: string; onSave: (name: string) => void }) {
   const [name, setName] = useState(current);
-  useEffect(() => {
-    setName(current);
-  }, [current]);
   return (
     <form
       className="flex flex-wrap items-center gap-3 py-3.5"

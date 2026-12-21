@@ -1,6 +1,16 @@
 import clsx from 'clsx';
 import { ClipboardPaste, File as FileIcon, Link2, Paperclip, SendHorizontal, StickyNote, X } from 'lucide-react';
-import { type ClipboardEvent, type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { browser, type Browser } from 'wxt/browser';
 import { call, type OutgoingPush } from '@/core/messaging/rpc';
 import { Pushbullet } from '@/core/pushbullet/client';
@@ -62,7 +72,7 @@ export function SendView({
   // An empty note stays one line until you start writing, so the targets fit.
   const [writing, setWriting] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [picked, setSelected] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const edited = useRef(false);
@@ -71,12 +81,10 @@ export function SendView({
   const trail = useRef<TrailHandle>(null);
   const sendButton = useRef<HTMLDivElement>(null);
 
-  // Start on the remembered target; fall back to all devices if it's gone.
-  useEffect(() => {
-    if (!ready || selected.length || targets.length < 2) return;
-    const wanted = target ?? settings.defaultTarget;
-    setSelected([targets.some((t) => t.key === wanted) ? wanted : 'all']);
-  }, [ready, targets, settings.defaultTarget, selected.length, target]);
+  // Until you pick, start on the remembered target; fall back to all devices if it's gone.
+  const wanted = target ?? settings.defaultTarget;
+  const selected =
+    picked.length || !ready || targets.length < 2 ? picked : [targets.some((t) => t.key === wanted) ? wanted : 'all'];
 
   const loadPage = useCallback(
     async (force = false) => {
@@ -101,6 +109,7 @@ export function SendView({
   // The defining feature: open Pushpilot on a page and that page is ready to send.
   useEffect(() => {
     if (!ready) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the active tab; state is only set after that resolves
     if (settings.prefillCurrentPage) void loadPage();
     else bodyRef.current?.focus();
   }, [ready, settings.prefillCurrentPage, loadPage]);
@@ -274,13 +283,12 @@ export function SendView({
     }
   };
 
-  const sendRef = useRef(send);
-  sendRef.current = send;
+  const sendNow = useEffectEvent(() => void send());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        void sendRef.current();
+        sendNow();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -494,15 +502,17 @@ function ActionPill({
 }
 
 function FileThumb({ file }: { file: File }) {
-  const [src, setSrc] = useState<string>();
+  const img = useRef<HTMLImageElement>(null);
+  const isImage = file.type.startsWith('image/');
+  // The object URL is created and revoked together, straight on the element.
   useEffect(() => {
-    if (!file.type.startsWith('image/')) return;
+    if (!isImage || !img.current) return;
     const u = URL.createObjectURL(file);
-    setSrc(u);
+    img.current.src = u;
     return () => URL.revokeObjectURL(u);
-  }, [file]);
-  return src ? (
-    <img src={src} alt="" className="relative size-9 shrink-0 rounded-lg object-cover" />
+  }, [file, isImage]);
+  return isImage ? (
+    <img ref={img} alt="" className="relative size-9 shrink-0 rounded-lg object-cover" />
   ) : (
     <span className="relative grid size-9 shrink-0 place-items-center rounded-lg bg-file-bg text-file-fg">
       <FileIcon size={16} />

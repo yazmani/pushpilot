@@ -21,6 +21,18 @@ export function SignIn({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'web' | 'oauth' | 'token' | null>(null);
 
+  const attempt = async (which: 'web' | 'oauth' | 'token', fn: () => Promise<unknown>) => {
+    setBusy(which);
+    setError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const startWeb = () => {
     if (inPopup) return continueSignInInSettings();
     // No quiet fallback to the approval page: its pushes land under Following
@@ -38,18 +50,6 @@ export function SignIn({
     history.replaceState(null, '', location.pathname);
     void hasSiteAccess().then((ok) => ok && startWeb());
   }, [autoStart]);
-
-  const attempt = async (which: 'web' | 'oauth' | 'token', fn: () => Promise<unknown>) => {
-    setBusy(which);
-    setError(null);
-    try {
-      await fn();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(null);
-    }
-  };
 
   return (
     <div className={clsx('relative flex flex-col', wide ? 'max-w-md' : 'h-full justify-center overflow-hidden px-7')}>

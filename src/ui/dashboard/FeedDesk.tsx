@@ -105,7 +105,6 @@ export function FeedDesk() {
       });
   };
 
-  let lastDay = '';
   return (
     <div className="flex h-full overflow-hidden rounded-t-[22px] border border-b-0 border-line bg-surface shadow-sm">
       <div className="flex w-[400px] shrink-0 flex-col border-e border-line">
@@ -155,10 +154,9 @@ export function FeedDesk() {
               {i18n.t(query ? 'feed.noMatchBody' : 'feed.emptyBody')}
             </Empty>
           )}
-          {shown.map((p) => {
+          {shown.map((p, i) => {
             const day = dayLabel(p.created);
-            const heading = day !== lastDay;
-            lastDay = day;
+            const heading = i === 0 || dayLabel(shown[i - 1]!.created) !== day;
             return (
               <div key={p.iden}>
                 {heading && (

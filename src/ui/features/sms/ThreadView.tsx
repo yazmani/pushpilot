@@ -44,6 +44,7 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
 
   // Reload whenever the background sees this thread change (sms_changed).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is only set after the fetch resolves
     void load();
   }, [load, latestStamp]);
 
@@ -77,7 +78,6 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
     }
   };
 
-  let lastDay = '';
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-line bg-surface/60 px-2 py-2">
@@ -104,10 +104,9 @@ export function ThreadView({ device, thread, onBack }: { device: string; thread:
           </Centered>
         )}
         <div className="flex flex-col gap-1.5">
-          {ordered.map((m) => {
+          {ordered.map((m, i) => {
             const day = dayLabel(m.timestamp);
-            const showDay = day !== lastDay;
-            lastDay = day;
+            const showDay = i === 0 || dayLabel(ordered[i - 1]!.timestamp) !== day;
             const mine = m.direction === 'outgoing';
             const sender = !mine && thread.recipients.length > 1 ? thread.recipients[m.recipient_index ?? 0] : undefined;
             return (

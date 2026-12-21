@@ -14,6 +14,7 @@ import { useTheme } from '@/ui/hooks/use-theme';
 import { useWide } from '@/ui/hooks/use-wide';
 import { Dashboard } from '@/ui/dashboard/Dashboard';
 import { ToastProvider } from '@/ui/hooks/use-toast';
+import { useBefore } from '@/ui/hooks/use-before';
 import { Header } from './Header';
 
 import { i18n } from '#i18n';
@@ -117,17 +118,12 @@ function Shell({ mode }: { mode: Mode }) {
 /** Rate limit and connection notices, under the header or above the dashboard's pages. */
 export function Banners() {
   const { connection, lastError, rateLimitedUntil } = useStore(['connection', 'lastError', 'rateLimitedUntil']);
-  // Re-render when a rate limit runs out, so its notice goes away by itself.
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (rateLimitedUntil <= Date.now()) return;
-    const t = setTimeout(() => setNow(Date.now()), rateLimitedUntil - Date.now() + 1000);
-    return () => clearTimeout(t);
-  }, [rateLimitedUntil]);
+  // Goes away by itself once the rate limit runs out.
+  const rateLimited = useBefore(rateLimitedUntil);
 
   return (
     <>
-      {rateLimitedUntil > now && (
+      {rateLimited && (
         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-note-bg px-3.5 py-2 text-xs text-ink">
           <span className="flex-1 leading-relaxed">
             {i18n.t('app.rateLimited', [
