@@ -51,30 +51,30 @@
     "test:phone": "wxt build && node --env-file=.env scripts/phone-e2e.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "clsx": "^2.1.1",
-    "libphonenumber-js": "^1.13.15",
-    "lucide-react": "^1.61.0",
+    "libphonenumber-js": "^1.13.19",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^24.19.2",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/parser": "^8.77.0",
-    "@wxt-dev/i18n": "^0.2.8",
+    "@typescript-eslint/parser": "^8.79.0",
+    "@wxt-dev/i18n": "^0.2.9",
     "@wxt-dev/module-react": "^1.2.2",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "marked": "^18.1.1",
-    "prettier": "^3.9.10",
-    "puppeteer": "^25.16.0",
-    "sharp": "^0.35.5",
+    "marked": "^18.4.5",
+    "prettier": "^3.10.3",
+    "puppeteer": "^26.3.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.5",
-    "wxt": "^0.21.4"
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
   }
 }
